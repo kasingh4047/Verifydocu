@@ -1,0 +1,26 @@
+test_case_id,selected_document_type,actual_document_type,condition,expected_type_result,expected_quality_result,expected_customer_message,synthetic_data_note
+AAD-01,AADHAAR,AADHAAR,Good quality,PASS,PASS,Document uploaded and quality check passed.,Fictional test content; not an official identity document
+AAD-02,AADHAAR,AADHAAR,Blurred,PASS,FAIL,Your document appears blurry. Please upload a clearer image.,Fictional test content; not an official identity document
+AAD-03,AADHAAR,AADHAAR,Overexposed,PASS,FAIL,Too much light is affecting readability. Please upload another image.,Fictional test content; not an official identity document
+AAD-04,AADHAAR,AADHAAR,Cropped edges,PASS,FAIL,The complete document is not visible. Please capture all four edges.,Fictional test content; not an official identity document
+AAD-05,AADHAAR,PASSPORT,Wrong document type,FAIL,PASS,This is not an Aadhaar document. Please upload the correct document.,Fictional test content; not an official identity document
+PAN-01,PAN,PAN,Good quality,PASS,PASS,Document uploaded and quality check passed.,Fictional test content; not an official identity document
+PAN-02,PAN,PAN,Blurred,PASS,FAIL,Your PAN image appears blurry. Please upload a clearer image.,Fictional test content; not an official identity document
+PAN-03,PAN,PAN,Too dark,PASS,FAIL,Your document is too dark. Please capture it in better lighting.,Fictional test content; not an official identity document
+PAN-04,PAN,PAN,Glare over key fields,PASS,FAIL,Reflection is covering important information. Please try again.,Fictional test content; not an official identity document
+PAN-05,PAN,VOTER_ID,Wrong document type,FAIL,PASS,This is not a PAN card. Please upload your PAN card.,Fictional test content; not an official identity document
+PAS-01,PASSPORT,PASSPORT,Good quality,PASS,PASS,Document uploaded and quality check passed.,Fictional test content; not an official identity document
+PAS-02,PASSPORT,PASSPORT,Blurred,PASS,FAIL,Your passport image appears blurry. Please upload a clearer image.,Fictional test content; not an official identity document
+PAS-03,PASSPORT,PASSPORT,Rotated sideways,PASS,WARNING,Your document appears rotated. Please correct its orientation.,Fictional test content; not an official identity document
+PAS-04,PASSPORT,PASSPORT,Obstructed key fields,PASS,FAIL,Important document information is covered. Please upload another image.,Fictional test content; not an official identity document
+PAS-05,PASSPORT,DRIVING_LICENCE,Wrong document type,FAIL,PASS,This is not a passport. Please upload your passport.,Fictional test content; not an official identity document
+DL-01,DRIVING_LICENCE,DRIVING_LICENCE,Good quality,PASS,PASS,Document uploaded and quality check passed.,Fictional test content; not an official identity document
+DL-02,DRIVING_LICENCE,DRIVING_LICENCE,Blurred,PASS,FAIL,Your driving licence image appears blurry. Please upload a clearer image.,Fictional test content; not an official identity document
+DL-03,DRIVING_LICENCE,DRIVING_LICENCE,Cropped edges,PASS,FAIL,The complete licence is not visible. Please capture all four edges.,Fictional test content; not an official identity document
+DL-04,DRIVING_LICENCE,DRIVING_LICENCE,Shadow over text,PASS,WARNING,A shadow may affect readability. Please check the document.,Fictional test content; not an official identity document
+DL-05,DRIVING_LICENCE,PAN,Wrong document type,FAIL,PASS,This is not a driving licence. Please upload your driving licence.,Fictional test content; not an official identity document
+ADDR-01,ADDRESS_PROOF,ADDRESS_PROOF,Good quality utility bill,PASS,PASS,Document uploaded and quality check passed.,Fictional test content; not an official identity document
+ADDR-02,ADDRESS_PROOF,ADDRESS_PROOF,Blurred,PASS,FAIL,Your address proof is blurry. Please upload a clearer image.,Fictional test content; not an official identity document
+ADDR-03,ADDRESS_PROOF,ADDRESS_PROOF,Bank statement (policy-dependent),PASS,WARNING,This document type must be checked against the bank's accepted address-proof policy.,Fictional test content; not an official identity document
+ADDR-04,ADDRESS_PROOF,ADDRESS_PROOF,Overexposed,PASS,FAIL,Important address details are washed out. Please upload another image.,Fictional test content; not an official identity document
+ADDR-05,ADDRESS_PROOF,ADDRESS_PROOF,Address section cropped,PASS,FAIL,The address section is missing. Please upload the complete document.,Fictional test content; not an official identity document
