@@ -25,3 +25,5 @@ frontend/dist/
 frontend/playwright-report/
 frontend/test-results/
 backups/
+ai-test-report.md
+backend/tests/test_ai_*.py

@@ -719,6 +719,9 @@ view, mobile overflow), and a live bank workflow through Vite's proxy against an
 synthetic SQLite database; the live server uses port 18765. Set
 `DOCUVERIFY_TEST_PYTHON` if the project virtual environment is not at `.venv`.
 
+In CI, an AI testing agent also writes and runs extra tests for each backend change. See
+[ai_testing_agent/README.md](ai_testing_agent/README.md).
+
 ## Outstanding production requirements
 
 Before using real customer data, implement and assess rate limiting and

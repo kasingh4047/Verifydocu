@@ -70,3 +70,65 @@ jobs:
         run: |
           export DOCUVERIFY_TEST_PYTHON="$(which python)"
           npm run test:e2e
+      - name: Run release tests
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: |
+          export DOCUVERIFY_TEST_PYTHON="$(which python)"
+          npm run test:release
+      - name: Save browser test evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: browser-tests
+          path: frontend/test-results
+          if-no-files-found: ignore
+
+  # Claude writes and runs extra tests for the backend change. Its findings are warnings
+  # for a person to check; see ai_testing_agent/README.md. Starts only after the normal
+  # backend tests pass, so a broken build costs nothing.
+  ai-testing-agent:
+    name: AI testing agent
+    needs: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the agent compares commits
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            backend/pyproject.toml
+            ai_testing_agent/requirements.txt
+      - name: Install Tesseract OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-osd fonts-dejavu-core
+      - name: Install backend and agent
+        run: python -m pip install -e "./backend[dev]" -r ai_testing_agent/requirements.txt
+      - name: Check the agent itself
+        run: python -m pytest ai_testing_agent/tests
+      # AI-written tests run as this user: no sudo, no network and no access to the API key.
+      - name: Create the sandbox user
+        run: |
+          sudo useradd --create-home aitester
+          sudo chmod o+x "$HOME"
+      - name: Run the agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # A pull request is checked out merged into its target, which is the first parent.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: python -m ai_testing_agent --base "$BASE" --sandbox-user aitester --max-cost-usd 2
+      - name: Save the report and generated tests
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ai-testing-agent
+          path: |
+            ai-test-report.md
+            backend/tests/test_ai_*.py
+          if-no-files-found: ignore

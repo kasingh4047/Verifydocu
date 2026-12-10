@@ -1,0 +1,1272 @@
+{
+  "requirements": [
+    {
+      "id": "REQ-01",
+      "description": "Each submitted request gets a review deadline from its priority (4, 8, 24 or 72 hours by default)",
+      "risk": "High"
+    },
+    {
+      "id": "REQ-02",
+      "description": "Requests show On time, Due soon (last quarter of the time) or Overdue",
+      "risk": "High"
+    },
+    {
+      "id": "REQ-03",
+      "description": "The queue can be filtered by Overdue and Due soon, and sorted by deadline",
+      "risk": "Medium"
+    },
+    {
+      "id": "REQ-04",
+      "description": "Changing the priority recalculates the deadline from the original submission",
+      "risk": "Medium"
+    },
+    {
+      "id": "REQ-05",
+      "description": "Bank admins set the time limits: whole hours from 1 to 720, in priority order, recorded in the audit log",
+      "risk": "High"
+    },
+    {
+      "id": "REQ-06",
+      "description": "New time limits apply to new submissions only",
+      "risk": "Medium"
+    },
+    {
+      "id": "REQ-07",
+      "description": "The clock stops at a decision or correction and restarts on resubmission",
+      "risk": "High"
+    },
+    {
+      "id": "REQ-08",
+      "description": "Existing databases upgrade without losing data",
+      "risk": "High"
+    },
+    {
+      "id": "REQ-09",
+      "description": "The queue table fits a laptop screen",
+      "risk": "Low"
+    },
+    {
+      "id": "REQ-10",
+      "description": "Only the right people see and change reviews, settings and other banks' data",
+      "risk": "High"
+    },
+    {
+      "id": "REQ-11",
+      "description": "The changed pages meet WCAG 2.1 A and AA for serious problems",
+      "risk": "Medium"
+    },
+    {
+      "id": "REQ-12",
+      "description": "The queue stays fast with many requests (proposed limits, none agreed yet)",
+      "risk": "Medium"
+    },
+    {
+      "id": "REQ-13",
+      "description": "Existing features still work",
+      "risk": "High"
+    },
+    {
+      "id": "REQ-14",
+      "description": "GitHub runs the tests on every push",
+      "risk": "Medium"
+    },
+    {
+      "id": "REQ-15",
+      "description": "The AI testing agent tests backend changes safely within its cost limit",
+      "risk": "Medium"
+    },
+    {
+      "id": "REQ-16",
+      "description": "Third-party packages have no known vulnerabilities",
+      "risk": "High"
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-SMK-001",
+      "module": "Platform",
+      "type": "Smoke",
+      "scenario": "The API is running",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open /api/health"
+      ],
+      "expected": "The API answers with status 200.",
+      "automated_by": [
+        "TC-SMK-001"
+      ]
+    },
+    {
+      "id": "TC-SMK-002",
+      "module": "Sign-in",
+      "type": "Smoke",
+      "scenario": "A user can sign in and open the verification queue",
+      "priority": "High",
+      "requirements": [
+        "REQ-13",
+        "REQ-03"
+      ],
+      "precondition": "Seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open the sign-in page",
+        "Enter a valid username and password",
+        "Select Sign in",
+        "Open the verification queue"
+      ],
+      "expected": "The queue opens and lists requests.",
+      "automated_by": [
+        "TC-SMK-002"
+      ]
+    },
+    {
+      "id": "TC-SMK-003",
+      "module": "Sign-in",
+      "type": "Negative",
+      "scenario": "A wrong password is refused",
+      "priority": "High",
+      "requirements": [
+        "REQ-13",
+        "REQ-10"
+      ],
+      "precondition": "Seeded test database.",
+      "data": "qa-admin with a wrong password",
+      "steps": [
+        "Open the sign-in page",
+        "Enter a valid username and a wrong password",
+        "Select Sign in"
+      ],
+      "expected": "The message 'Invalid username or password.' appears.",
+      "automated_by": [
+        "TC-SMK-003"
+      ]
+    },
+    {
+      "id": "TC-API-001",
+      "module": "Review SLA",
+      "type": "Boundary",
+      "scenario": "Status is right just before and after each limit",
+      "priority": "High",
+      "requirements": [
+        "REQ-01",
+        "REQ-02"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Read requests that are 1 minute late, 15 minutes inside the due-soon window and 15 minutes outside it"
+      ],
+      "expected": "They are OVERDUE, DUE_SOON and ON_TIME.",
+      "automated_by": [
+        "TC-API-001"
+      ]
+    },
+    {
+      "id": "TC-API-002",
+      "module": "Review SLA",
+      "type": "Functional",
+      "scenario": "A decided request has no review deadline",
+      "priority": "High",
+      "requirements": [
+        "REQ-07"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Read an approved request"
+      ],
+      "expected": "Its SLA status and deadline are empty.",
+      "automated_by": [
+        "TC-API-002"
+      ]
+    },
+    {
+      "id": "TC-API-003",
+      "module": "Verification queue",
+      "type": "API",
+      "scenario": "Each tab's number matches its rows",
+      "priority": "High",
+      "requirements": [
+        "REQ-03"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Read the queue's tab counts",
+        "Open every tab and count its rows"
+      ],
+      "expected": "The numbers match, and the deadline tabs hold only matching requests.",
+      "automated_by": [
+        "TC-API-003"
+      ]
+    },
+    {
+      "id": "TC-API-004",
+      "module": "Verification queue",
+      "type": "API",
+      "scenario": "Sorting by deadline works across pages",
+      "priority": "High",
+      "requirements": [
+        "REQ-03"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Sort by deadline with 4 rows a page",
+        "Read three pages"
+      ],
+      "expected": "The earliest deadline is first and no request repeats.",
+      "automated_by": [
+        "TC-API-004"
+      ]
+    },
+    {
+      "id": "TC-API-005",
+      "module": "Review SLA",
+      "type": "API",
+      "scenario": "Changing the priority recalculates the deadline",
+      "priority": "High",
+      "requirements": [
+        "REQ-04"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Change a 5-hour-old Normal request to Urgent",
+        "Repeat with an old version number",
+        "Send an invalid priority",
+        "Change it back to Normal"
+      ],
+      "expected": "It becomes OVERDUE; the old version is refused (409), the invalid priority is refused (422), and the original deadline returns.",
+      "automated_by": [
+        "TC-API-005"
+      ]
+    },
+    {
+      "id": "TC-API-006",
+      "module": "Review time limits",
+      "type": "Boundary",
+      "scenario": "Smallest, largest and typical limits are accepted",
+      "priority": "High",
+      "requirements": [
+        "REQ-05"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "test-data.json: acceptedLimits (1, 720 and typical hours)",
+      "steps": [
+        "Save each set of limits"
+      ],
+      "expected": "Each set is saved (200).",
+      "automated_by": [
+        "TC-API-006"
+      ]
+    },
+    {
+      "id": "TC-API-007",
+      "module": "Review time limits",
+      "type": "Negative",
+      "scenario": "Invalid limits are refused",
+      "priority": "High",
+      "requirements": [
+        "REQ-05"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "test-data.json: rejectedLimits (0, -1, 721, decimal, text, empty, wrong order, unknown field)",
+      "steps": [
+        "Save each invalid set of limits",
+        "Read the settings again"
+      ],
+      "expected": "Each set is refused (422) and nothing changes.",
+      "automated_by": [
+        "TC-API-007"
+      ]
+    },
+    {
+      "id": "TC-API-008",
+      "module": "Verification queue",
+      "type": "Negative",
+      "scenario": "Invalid queue filters are refused",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-03"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "test-data.json: rejectedQueueQueries",
+      "steps": [
+        "Request the queue with each invalid filter"
+      ],
+      "expected": "Each request is refused (422).",
+      "automated_by": [
+        "TC-API-008"
+      ]
+    },
+    {
+      "id": "TC-API-009",
+      "module": "Review time limits",
+      "type": "Functional",
+      "scenario": "New time limits do not relabel reviews that already have a deadline",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-06",
+        "REQ-02"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Find a Normal request with about 23 of its 24 hours left (On time)",
+        "Change the Normal limit from 24 to 120 hours",
+        "Read the request again"
+      ],
+      "expected": "The deadline and the On time label stay the same.",
+      "automated_by": [
+        "TC-API-009"
+      ],
+      "defect": "DEF-002",
+      "actual_if_failed": "The deadline stayed the same, but the label changed from On time to Due soon."
+    },
+    {
+      "id": "TC-SEC-001",
+      "module": "Security",
+      "type": "Security",
+      "scenario": "Signed-out users get nothing",
+      "priority": "High",
+      "requirements": [
+        "REQ-10"
+      ],
+      "precondition": "Signed out.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Request the queue, a request, the settings and the audit log without signing in"
+      ],
+      "expected": "Every call is refused (401).",
+      "automated_by": [
+        "TC-SEC-001"
+      ]
+    },
+    {
+      "id": "TC-SEC-002",
+      "module": "Security",
+      "type": "Security",
+      "scenario": "One bank cannot see or change another bank's reviews",
+      "priority": "Critical",
+      "requirements": [
+        "REQ-10"
+      ],
+      "precondition": "Signed in as an admin of another bank.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Sign in to another bank",
+        "Open the queue",
+        "Read and change a request of the first bank by its ID"
+      ],
+      "expected": "Only the bank's own request is listed; the others are not found (404).",
+      "automated_by": [
+        "TC-SEC-002"
+      ]
+    },
+    {
+      "id": "TC-SEC-003",
+      "module": "Security",
+      "type": "Role access",
+      "scenario": "A reviewer sees only their own reviews",
+      "priority": "High",
+      "requirements": [
+        "REQ-10",
+        "REQ-03"
+      ],
+      "precondition": "Signed in as a reviewer.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open the queue as a reviewer",
+        "Open a request assigned to nobody"
+      ],
+      "expected": "Only assigned requests are listed and counted; the other is not found (404).",
+      "automated_by": [
+        "TC-SEC-003"
+      ]
+    },
+    {
+      "id": "TC-SEC-004",
+      "module": "Security",
+      "type": "Role access",
+      "scenario": "Only a bank admin can change the time limits",
+      "priority": "High",
+      "requirements": [
+        "REQ-10",
+        "REQ-05"
+      ],
+      "precondition": "Signed in as each role in turn.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Save the settings as reviewer, executive, auditor and platform admin"
+      ],
+      "expected": "Every role is refused (403).",
+      "automated_by": [
+        "TC-SEC-004"
+      ]
+    },
+    {
+      "id": "TC-SEC-005",
+      "module": "Security",
+      "type": "Role access",
+      "scenario": "Only permitted roles change priority or open the queue",
+      "priority": "High",
+      "requirements": [
+        "REQ-10",
+        "REQ-04"
+      ],
+      "precondition": "Signed in as each role in turn.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Change a priority as reviewer and auditor",
+        "Open the queue as platform admin"
+      ],
+      "expected": "All are refused (403).",
+      "automated_by": [
+        "TC-SEC-005"
+      ]
+    },
+    {
+      "id": "TC-SEC-006",
+      "module": "Security",
+      "type": "Security",
+      "scenario": "Changes sent from another website are refused",
+      "priority": "High",
+      "requirements": [
+        "REQ-10"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Send a settings and a priority change without an origin and from another website"
+      ],
+      "expected": "Both are refused (403) and nothing changes.",
+      "automated_by": [
+        "TC-SEC-006"
+      ]
+    },
+    {
+      "id": "TC-SEC-007",
+      "module": "Security",
+      "type": "Security",
+      "scenario": "Hostile search text does no harm",
+      "priority": "High",
+      "requirements": [
+        "REQ-10",
+        "REQ-03"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "test-data.json: hostileSearches",
+      "steps": [
+        "Search the queue for SQL fragments, wildcards and script tags"
+      ],
+      "expected": "No error, and no rows that do not match.",
+      "automated_by": [
+        "TC-SEC-007"
+      ]
+    },
+    {
+      "id": "TC-SEC-008",
+      "module": "Security",
+      "type": "Security",
+      "scenario": "Code in a customer name never runs",
+      "priority": "High",
+      "requirements": [
+        "REQ-10"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "<img src=x onerror=window.hacked=1>",
+      "steps": [
+        "Open the queue with a customer whose name is an HTML tag with a script"
+      ],
+      "expected": "The name is shown as text.",
+      "automated_by": [
+        "TC-SEC-008"
+      ]
+    },
+    {
+      "id": "TC-SEC-009",
+      "module": "Security",
+      "type": "Security",
+      "scenario": "Backend packages have no known vulnerabilities",
+      "priority": "High",
+      "requirements": [
+        "REQ-16"
+      ],
+      "precondition": "Backend packages installed.",
+      "data": "Installed package versions",
+      "steps": [
+        "Run pip-audit on the installed packages"
+      ],
+      "expected": "No known vulnerabilities.",
+      "automated_by": [],
+      "defect": "DEF-001, DEF-004",
+      "actual_if_failed": "Pillow 12.3.0 and cryptography 46.0.7 have known vulnerabilities.",
+      "recorded_as": [
+        "manual::TC-SEC-009"
+      ]
+    },
+    {
+      "id": "TC-SEC-010",
+      "module": "Security",
+      "type": "Security",
+      "scenario": "Website packages have no known vulnerabilities",
+      "priority": "High",
+      "requirements": [
+        "REQ-16"
+      ],
+      "precondition": "Website packages installed.",
+      "data": "package-lock.json",
+      "steps": [
+        "Run npm audit on the packages used by the website"
+      ],
+      "expected": "No known vulnerabilities.",
+      "automated_by": [],
+      "recorded_as": [
+        "manual::TC-SEC-010"
+      ]
+    },
+    {
+      "id": "TC-UI-001",
+      "module": "Verification queue",
+      "type": "UI",
+      "scenario": "The queue shows each status with the time left",
+      "priority": "High",
+      "requirements": [
+        "REQ-02"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open the queue"
+      ],
+      "expected": "The rows show 'Overdue · 3 h late', 'Due soon · 5 h left' and 'On time · 22 h left'.",
+      "automated_by": [
+        "TC-UI-001"
+      ]
+    },
+    {
+      "id": "TC-UI-002",
+      "module": "Verification queue",
+      "type": "UI",
+      "scenario": "The Overdue and Due soon tabs list the right requests",
+      "priority": "High",
+      "requirements": [
+        "REQ-03"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open the Overdue tab",
+        "Open the Due soon tab"
+      ],
+      "expected": "Each tab lists as many rows as its number, all with that label.",
+      "automated_by": [
+        "TC-UI-002"
+      ]
+    },
+    {
+      "id": "TC-UI-003",
+      "module": "Verification queue",
+      "type": "UI",
+      "scenario": "Sorting by review deadline",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-03"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Choose Review deadline under Sort by"
+      ],
+      "expected": "The most overdue request is first.",
+      "automated_by": [
+        "TC-UI-003"
+      ]
+    },
+    {
+      "id": "TC-UI-004",
+      "module": "Request details",
+      "type": "UI",
+      "scenario": "The request page shows the review deadline",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-02",
+        "REQ-07"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open an overdue request",
+        "Open an approved request"
+      ],
+      "expected": "The first shows its deadline; the second shows none.",
+      "automated_by": [
+        "TC-UI-004"
+      ]
+    },
+    {
+      "id": "TC-UI-005",
+      "module": "Verification queue",
+      "type": "UI",
+      "scenario": "The page does not scroll sideways on a phone",
+      "priority": "Low",
+      "requirements": [
+        "REQ-09"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open the queue on a screen 390 pixels wide"
+      ],
+      "expected": "The page fits the screen.",
+      "automated_by": [
+        "TC-UI-005"
+      ]
+    },
+    {
+      "id": "TC-UI-006",
+      "module": "Verification queue",
+      "type": "UI",
+      "scenario": "The table fits a laptop screen",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-09"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open the queue on a screen 1340 pixels wide as reviewer and as admin"
+      ],
+      "expected": "The Review button is visible without scrolling sideways.",
+      "automated_by": [
+        "the queue fits a laptop screen"
+      ]
+    },
+    {
+      "id": "TC-UI-007",
+      "module": "Review time limits",
+      "type": "UI",
+      "scenario": "The settings page refuses limits in the wrong order",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-05"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Enter 12 hours for Urgent",
+        "Enter 2 hours for Urgent",
+        "Select Save settings"
+      ],
+      "expected": "First a message appears and saving is off; then the settings are saved.",
+      "automated_by": [
+        "review time limits are validated before saving"
+      ]
+    },
+    {
+      "id": "TC-E2E-001",
+      "module": "Verification queue",
+      "type": "End-to-end",
+      "scenario": "Raising the priority makes an old review overdue everywhere",
+      "priority": "High",
+      "requirements": [
+        "REQ-04",
+        "REQ-02"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Find a 5-hour-old Normal request",
+        "Change its priority to Urgent in the queue",
+        "Check the Overdue number",
+        "Open the request"
+      ],
+      "expected": "The queue, the number and the request page all show Overdue.",
+      "automated_by": [
+        "TC-E2E-001"
+      ]
+    },
+    {
+      "id": "TC-E2E-002",
+      "module": "Review time limits",
+      "type": "End-to-end",
+      "scenario": "New limits are saved and recorded",
+      "priority": "High",
+      "requirements": [
+        "REQ-05"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Change Normal to 48 hours",
+        "Save",
+        "Reload the page",
+        "Read the audit log"
+      ],
+      "expected": "48 is still shown, and the audit log has the old and new values.",
+      "automated_by": [
+        "TC-E2E-002"
+      ]
+    },
+    {
+      "id": "TC-E2E-003",
+      "module": "KYC workflow",
+      "type": "End-to-end",
+      "scenario": "Full KYC journey from request to approval",
+      "priority": "Critical",
+      "requirements": [
+        "REQ-13",
+        "REQ-07"
+      ],
+      "precondition": "Live test server with real document reading.",
+      "data": "Synthetic PDF and PNG files",
+      "steps": [
+        "Create a request and send the customer link",
+        "Upload a wrong, a blurry and a good document as the customer",
+        "Submit",
+        "Ask for a correction",
+        "Submit again",
+        "Approve"
+      ],
+      "expected": "Each step works and the request ends as Approved.",
+      "automated_by": [
+        "KYC journey:"
+      ]
+    },
+    {
+      "id": "TC-A11Y-001",
+      "module": "Verification queue",
+      "type": "Accessibility",
+      "scenario": "The queue page has no serious accessibility problems",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-11"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open the queue",
+        "Scan it with axe"
+      ],
+      "expected": "No serious or critical WCAG 2.1 A or AA problems.",
+      "automated_by": [
+        "TC-A11Y-001"
+      ],
+      "defect": "DEF-003",
+      "actual_if_failed": "Low text contrast, menu list structure and button names."
+    },
+    {
+      "id": "TC-A11Y-002",
+      "module": "Review time limits",
+      "type": "Accessibility",
+      "scenario": "The settings page has no serious accessibility problems",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-11"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open Settings",
+        "Scan it with axe"
+      ],
+      "expected": "No serious or critical WCAG 2.1 A or AA problems.",
+      "automated_by": [
+        "TC-A11Y-002"
+      ],
+      "defect": "DEF-003",
+      "actual_if_failed": "Low text contrast, menu list structure and button names."
+    },
+    {
+      "id": "TC-A11Y-003",
+      "module": "Request details",
+      "type": "Accessibility",
+      "scenario": "The request page has no serious accessibility problems",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-11"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Open a request",
+        "Scan it with axe"
+      ],
+      "expected": "No serious or critical WCAG 2.1 A or AA problems.",
+      "automated_by": [
+        "TC-A11Y-003"
+      ],
+      "defect": "DEF-003",
+      "actual_if_failed": "Low text contrast, menu list structure and button names."
+    },
+    {
+      "id": "TC-A11Y-004",
+      "module": "Verification queue",
+      "type": "Accessibility",
+      "scenario": "The queue tabs work with the keyboard alone",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-11",
+        "REQ-03"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Move to the tabs",
+        "Press the right arrow, then Enter"
+      ],
+      "expected": "The Overdue tab opens.",
+      "automated_by": [
+        "TC-A11Y-004"
+      ]
+    },
+    {
+      "id": "TC-INT-001",
+      "module": "Review SLA",
+      "type": "Functional",
+      "scenario": "The clock keeps running through checks and assignment, and stops at the decision",
+      "priority": "High",
+      "requirements": [
+        "REQ-07",
+        "REQ-01"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Submit a request with no reviewer",
+        "Assign a reviewer",
+        "Reject it"
+      ],
+      "expected": "Assignment does not move the deadline; the decision removes it.",
+      "automated_by": [
+        "test_clock_runs_while_unassigned_and_stops_at_the_decision"
+      ]
+    },
+    {
+      "id": "TC-INT-002",
+      "module": "Review SLA",
+      "type": "Functional",
+      "scenario": "A correction stops the clock and resubmission restarts it",
+      "priority": "High",
+      "requirements": [
+        "REQ-07"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Return an overdue request for correction",
+        "Submit it again"
+      ],
+      "expected": "The status is empty, then On time.",
+      "automated_by": [
+        "test_correction_pauses_and_resubmission_restarts_the_clock"
+      ]
+    },
+    {
+      "id": "TC-INT-003",
+      "module": "Review time limits",
+      "type": "Functional",
+      "scenario": "New limits set the deadline of new submissions only",
+      "priority": "High",
+      "requirements": [
+        "REQ-06",
+        "REQ-01"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Submit a request",
+        "Change Normal from 24 to 48 hours",
+        "Submit another request"
+      ],
+      "expected": "The first has 24 hours and the second 48.",
+      "automated_by": [
+        "test_bank_settings_apply_to_new_submissions_only"
+      ]
+    },
+    {
+      "id": "TC-INT-004",
+      "module": "Review SLA",
+      "type": "Functional",
+      "scenario": "Status moves from On time to Due soon to Overdue",
+      "priority": "High",
+      "requirements": [
+        "REQ-02"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Move a submission back by 17, 19 and 25 hours"
+      ],
+      "expected": "The status is On time, Due soon, then Overdue.",
+      "automated_by": [
+        "test_status_moves_from_on_time_to_due_soon_to_overdue"
+      ]
+    },
+    {
+      "id": "TC-DB-001",
+      "module": "Database",
+      "type": "Database",
+      "scenario": "The stored data follows every deadline rule",
+      "priority": "High",
+      "requirements": [
+        "REQ-01",
+        "REQ-05",
+        "REQ-10"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Run sql/sla-checks.sql after all the other release tests"
+      ],
+      "expected": "All 7 checks return no rows.",
+      "automated_by": [
+        "TC-DB-001"
+      ]
+    },
+    {
+      "id": "TC-DB-002",
+      "module": "Database",
+      "type": "Database",
+      "scenario": "Upgrading adds deadlines and keeps the data",
+      "priority": "High",
+      "requirements": [
+        "REQ-08"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic requests from support/seeded_server.py",
+      "steps": [
+        "Create a database at the previous version",
+        "Upgrade it",
+        "Downgrade it"
+      ],
+      "expected": "Open reviews get a deadline, decided ones do not, and no comment is lost.",
+      "automated_by": [
+        "test_migration_gives_open_reviews_a_deadline"
+      ]
+    },
+    {
+      "id": "TC-PERF-001",
+      "module": "Verification queue",
+      "type": "Performance",
+      "scenario": "The queue with 500 requests and 1 user",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-12"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "511 requests; 1 user",
+      "steps": [
+        "Load the Overdue tab and a request again and again for 30 seconds"
+      ],
+      "expected": "95% of queue loads take under 1 second and request loads under 0.5 seconds, with no errors.",
+      "automated_by": [
+        "k6-1"
+      ]
+    },
+    {
+      "id": "TC-PERF-002",
+      "module": "Verification queue",
+      "type": "Performance",
+      "scenario": "The queue with 500 requests and 10 users at once",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-12"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "511 requests; 10 users",
+      "steps": [
+        "Load the Overdue tab and a request again and again for 30 seconds with 10 users"
+      ],
+      "expected": "95% of queue loads take under 1 second and request loads under 0.5 seconds, with no errors.",
+      "automated_by": [
+        "k6-10"
+      ]
+    },
+    {
+      "id": "TC-REG-001",
+      "module": "Sign-in and security",
+      "type": "Regression",
+      "scenario": "Existing sign-in and security features",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_security::"
+      ]
+    },
+    {
+      "id": "TC-REG-002",
+      "module": "Customers and requests",
+      "type": "Regression",
+      "scenario": "Existing customers and requests features",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_bank_portal::"
+      ]
+    },
+    {
+      "id": "TC-REG-003",
+      "module": "KYC management",
+      "type": "Regression",
+      "scenario": "Existing kyc management features",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_kyc_management::"
+      ]
+    },
+    {
+      "id": "TC-REG-004",
+      "module": "Document upload",
+      "type": "Regression",
+      "scenario": "Existing document upload features",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_documents::",
+        "portal-documents.spec.js"
+      ]
+    },
+    {
+      "id": "TC-REG-005",
+      "module": "Upload quality and document type",
+      "type": "Regression",
+      "scenario": "Existing upload quality and document type features",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_upload_quality::",
+        "test_document_type::"
+      ]
+    },
+    {
+      "id": "TC-REG-006",
+      "module": "Document reading and checks",
+      "type": "Regression",
+      "scenario": "Existing document reading and checks features",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_verification_engine::",
+        "test_verification_units::",
+        "test_real_card_fields::"
+      ]
+    },
+    {
+      "id": "TC-REG-007",
+      "module": "Review and compliance",
+      "type": "Regression",
+      "scenario": "Existing review and compliance features",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_review_compliance::",
+        "workspace.spec.js",
+        "request-details.spec.js"
+      ]
+    },
+    {
+      "id": "TC-REG-008",
+      "module": "Reports and operations",
+      "type": "Regression",
+      "scenario": "Existing reports and operations features",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_operations::"
+      ]
+    },
+    {
+      "id": "TC-REG-009",
+      "module": "Dashboard",
+      "type": "Regression",
+      "scenario": "Existing dashboard features",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_dashboard_analytics::",
+        "dashboard.spec.js"
+      ]
+    },
+    {
+      "id": "TC-REG-010",
+      "module": "Platform, settings and upgrades",
+      "type": "Regression",
+      "scenario": "Existing platform, settings and upgrades features",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "test_foundation::",
+        "test_configuration::",
+        "test_migration_0004::",
+        "test_migration_0007::",
+        "foundation.spec.js"
+      ]
+    },
+    {
+      "id": "TC-REG-011",
+      "module": "Bank workflow and administration",
+      "type": "Regression",
+      "scenario": "Existing bank workflow and administration features",
+      "priority": "High",
+      "requirements": [
+        "REQ-13"
+      ],
+      "precondition": "Isolated test database.",
+      "data": "Synthetic data from the existing tests",
+      "steps": [
+        "Run the existing automated tests for this area"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "bank user manages a real customer",
+        "administration: user lifecycle"
+      ]
+    },
+    {
+      "id": "TC-AI-001",
+      "module": "AI testing agent",
+      "type": "Functional",
+      "scenario": "The agent's safety, cost limit and reporting rules",
+      "priority": "High",
+      "requirements": [
+        "REQ-15"
+      ],
+      "precondition": "No API key needed.",
+      "data": "Scripted AI replies",
+      "steps": [
+        "Run the agent's own tests with scripted AI replies"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "ai_testing_agent.tests"
+      ]
+    },
+    {
+      "id": "TC-AI-002",
+      "module": "AI testing agent",
+      "type": "Integration",
+      "scenario": "The agent tests a change with the real AI",
+      "priority": "Medium",
+      "requirements": [
+        "REQ-15"
+      ],
+      "precondition": "API key and credit.",
+      "data": "A backend change",
+      "steps": [
+        "Add the API key to GitHub",
+        "Push a backend change",
+        "Read the run summary"
+      ],
+      "expected": "The summary lists the tests written and any findings.",
+      "automated_by": [],
+      "blocked": "No Anthropic API key is set up."
+    },
+    {
+      "id": "TC-CI-001",
+      "module": "CI pipeline",
+      "type": "Integration",
+      "scenario": "GitHub runs every job on a push",
+      "priority": "High",
+      "requirements": [
+        "REQ-14"
+      ],
+      "precondition": "Code pushed to GitHub.",
+      "data": "The release commits",
+      "steps": [
+        "Push to main",
+        "Open the Actions tab"
+      ],
+      "expected": "All jobs finish, and the agent's job is skipped if there is no key.",
+      "automated_by": [],
+      "blocked": "The commits have not been pushed to GitHub."
+    }
+  ]
+}

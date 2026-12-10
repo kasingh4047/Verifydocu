@@ -1,0 +1,30 @@
+{
+  "settingsFields": [
+    "document_retention_days", "kyc_data_retention_days", "audit_retention_days", "incomplete_request_expiry_days",
+    "document_download_roles", "export_roles", "mask_pii_in_exports", "mandatory_checks", "allow_override", "auto_assign_reviewers",
+    "name_match_pass", "name_match_warn", "expiry_warning_days", "address_proof_max_age_days",
+    "sla_urgent_hours", "sla_high_hours", "sla_normal_hours", "sla_low_hours", "version"
+  ],
+  "defaultLimits": { "sla_urgent_hours": 4, "sla_high_hours": 8, "sla_normal_hours": 24, "sla_low_hours": 72 },
+  "acceptedLimits": [
+    { "name": "smallest value, all equal", "limits": { "sla_urgent_hours": 1, "sla_high_hours": 1, "sla_normal_hours": 1, "sla_low_hours": 1 } },
+    { "name": "largest value, all equal", "limits": { "sla_urgent_hours": 720, "sla_high_hours": 720, "sla_normal_hours": 720, "sla_low_hours": 720 } },
+    { "name": "typical custom values", "limits": { "sla_urgent_hours": 2, "sla_high_hours": 6, "sla_normal_hours": 48, "sla_low_hours": 96 } }
+  ],
+  "rejectedLimits": [
+    { "name": "zero", "limits": { "sla_urgent_hours": 0 } },
+    { "name": "negative", "limits": { "sla_urgent_hours": -1 } },
+    { "name": "one above the largest", "limits": { "sla_low_hours": 721 } },
+    { "name": "urgent longer than high", "limits": { "sla_urgent_hours": 9 } },
+    { "name": "normal longer than low", "limits": { "sla_normal_hours": 73 } },
+    { "name": "decimal", "limits": { "sla_urgent_hours": 2.5 } },
+    { "name": "text", "limits": { "sla_urgent_hours": "four" } },
+    { "name": "empty", "limits": { "sla_urgent_hours": null } },
+    { "name": "unknown field", "limits": { "sla_weekend_hours": 4 } }
+  ],
+  "rejectedQueueQueries": [
+    { "view": "late" }, { "sort": "deadline; DROP TABLE kyc_requests" }, { "priority": "CRITICAL" },
+    { "page": 0 }, { "page_size": 101 }, { "page": "x" }
+  ],
+  "hostileSearches": ["' OR '1'='1", "%", "_", "\\", "<script>alert(1)</script>"]
+}
