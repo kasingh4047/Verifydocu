@@ -28,11 +28,11 @@ class CommentInput(BaseModel):
 
 @router.get("/review-queue")
 def review_queue(
-    view: Literal["pending_review", "failed_checks", "flagged", "correction", "high_priority", "unassigned", "mine", "all"] = "pending_review",
+    view: Literal["pending_review", "overdue", "due_soon", "failed_checks", "flagged", "correction", "high_priority", "unassigned", "mine", "all"] = "pending_review",
     search: str = Query(default="", max_length=150),
     priority: RequestPriority | None = None,
     reviewer: str | None = Query(default=None, max_length=36),
-    sort: Literal["priority", "waiting", "due_date", "checks"] = "priority",
+    sort: Literal["priority", "deadline", "waiting", "due_date", "checks"] = "priority",
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     user: User = Depends(bank_member),

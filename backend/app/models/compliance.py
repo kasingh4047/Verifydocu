@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 from app.models.kyc import utcnow
 from app.models.security import new_id
+from app.models.vocabulary import DEFAULT_SLA_HOURS
 
 
 class BankSettings(Base):
@@ -34,6 +35,11 @@ class BankSettings(Base):
     mandatory_checks: Mapped[list] = mapped_column(JSON, nullable=False, default=lambda: [
         "validation.id_format", "validation.expiry", "matching.name_declared", "matching.dob_declared", "duplicates.identity"])
     allow_override: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Review SLA: elapsed hours from submission to decision, per priority
+    sla_urgent_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=DEFAULT_SLA_HOURS["URGENT"])
+    sla_high_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=DEFAULT_SLA_HOURS["HIGH"])
+    sla_normal_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=DEFAULT_SLA_HOURS["NORMAL"])
+    sla_low_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=DEFAULT_SLA_HOURS["LOW"])
     # Verification thresholds
     name_match_pass: Mapped[float] = mapped_column(Float, nullable=False, default=0.9)
     name_match_warn: Mapped[float] = mapped_column(Float, nullable=False, default=0.75)

@@ -10,7 +10,7 @@ from app.models.vocabulary import new_request_reference
 from app.schemas import RequestInput, RequestStatus, RequestUpdate
 from app.security import Role
 from app.services import workflow
-from app.services import notifications
+from app.services import notifications, sla
 from app.services.common import audit, check_version, commit, flush
 from app.services.customers import build_customer, find_customer
 
@@ -47,6 +47,7 @@ def request_output(db: Session, record: KycRequest, user: User | None = None):
     )).one()
     actor = workflow.actor_for(user) if user else None
     is_assigned = bool(user) and record.assigned_reviewer_id == user.id
+    sla_status = sla.status_of(db, record)
     return {
         "id": record.id, "reference": record.reference, "bank_id": record.bank_id,
         "customer_id": record.customer_id, "customer_name": customer.full_name, "customer_reference": customer.reference,
@@ -57,6 +58,7 @@ def request_output(db: Session, record: KycRequest, user: User | None = None):
         "status": record.status, "status_reason": record.status_reason, "remarks": record.remarks,
         "created_at": record.created_at, "updated_at": record.updated_at, "version": record.version,
         "status_changed_at": record.status_changed_at, "checks_failed": record.checks_failed, "checks_flagged": record.checks_flagged,
+        "sla_status": sla_status, "sla_due_at": record.review_due_at if sla_status else None,
         "allowed_transitions": workflow.allowed_targets(record.status, actor, is_assigned_reviewer=is_assigned),
     }
 
@@ -213,6 +215,8 @@ def change_priority(db: Session, user: User, request_id: str, priority: str, ver
     _ensure_open(record, "Priority change")
     previous = record.priority
     record.priority = priority
+    if record.status in sla.REVIEW_STATUSES:
+        sla.set_deadline(db, record)
     audit(db, user, "PRIORITY_CHANGED", "KYC_REQUEST", record.id, details={"from": previous, "to": priority})
     commit(db)
     db.refresh(record)
@@ -239,6 +243,8 @@ def apply_transition(db: Session, record: KycRequest, target: str, *, actor: wor
     old_status = record.status
     record.status = target
     record.status_changed_at = utcnow()
+    if target == "DOCUMENTS_SUBMITTED":
+        sla.start_clock(db, record, record.status_changed_at)
     record.status_reason = reason if target in workflow.REASON_REQUIRED | {"CANCELLED"} else None
     action = "REQUEST_CANCELLED" if target == "CANCELLED" else "STATUS_CHANGED"
     details = {"reason": reason} if reason else None

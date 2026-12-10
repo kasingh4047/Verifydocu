@@ -74,6 +74,9 @@ class KycRequest(Base):
     remarks: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     # When the request entered its current status (queue age, retention clocks).
     status_changed_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    # Review SLA (services/sla.py): clock start (latest customer submission) and the resulting deadline.
+    review_started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    review_due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Latest automated results, denormalised for queue filtering: FAILED and MANUAL_REVIEW/WARNING counts.
     checks_failed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     checks_flagged: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

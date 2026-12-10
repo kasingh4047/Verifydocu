@@ -332,7 +332,7 @@ and administrators cannot demote or deactivate themselves. The super admin
 (`/platform`) creates banks and their first administrator but has no access to any
 bank's KYC data. The CLI remains available and its actions are audited.
 
-**Compliance settings** (per bank): mandatory checks, override permission,
+**Compliance settings** (per bank): mandatory checks, override permission, review time limits,
 name-matching thresholds, expiry warning, address-proof age, roles allowed to
 download original documents and to export data, export masking, and retention
 periods (document files after closure, KYC records before erasure, audit events,
@@ -477,6 +477,16 @@ approves or rejects a customer.
 (`DOCUMENTS_SUBMITTED`, `VERIFICATION_IN_PROGRESS`, `PENDING_REVIEW`). Requests waiting for
 the customer (including ones sent back for correction) stay on the Requests page. The
 `correction` view now lists requests the customer **resubmitted** after a correction.
+
+**Review SLA** (`app/services/sla.py`, revision `0010_review_sla`): each submitted request gets a
+review deadline from its priority. Defaults are Urgent 4 h, High 8 h, Normal 24 h and Low 72 h;
+bank admins change them under Settings, Review time limits. Hours are elapsed time, so nights,
+weekends and holidays count. The clock starts when the customer submits (waiting for a reviewer to
+be assigned counts) and restarts on resubmission after a correction. Changing the priority
+recalculates the deadline; changing the settings affects new submissions only. Requests show as
+`ON_TIME`, `DUE_SOON` (last quarter of the limit) or `OVERDUE`, and the queue has `overdue` and
+`due_soon` views and a `deadline` sort. There are no SLA alerts, automatic reviewer assignment or
+on-time reports yet.
 
 ## Upload security: outstanding before real data
 

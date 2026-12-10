@@ -1,6 +1,7 @@
 import re
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Literal
 
 from email_validator import EmailNotValidError, validate_email
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -213,6 +214,9 @@ class RequestOut(BaseModel):
     status_changed_at: datetime | None = None
     checks_failed: int = 0
     checks_flagged: int = 0
+    # Review SLA; null unless the request is waiting for a review decision.
+    sla_status: Literal["ON_TIME", "DUE_SOON", "OVERDUE"] | None = None
+    sla_due_at: datetime | None = None
     # Status values the signed-in user may move this request to right now.
     allowed_transitions: list[RequestStatus] = []
 

@@ -28,6 +28,15 @@ function NumberField({ label, value, onChange, disabled, helper, min, max, step 
     slotProps={{ htmlInput: { min, max, step } }} />;
 }
 
+const SLA_FIELDS = [['sla_urgent_hours', 'Urgent'], ['sla_high_hours', 'High'], ['sla_normal_hours', 'Normal'], ['sla_low_hours', 'Low']];
+
+function slaError(form) {
+  const hours = SLA_FIELDS.map(([key]) => form[key]);
+  if (hours.some((value) => !Number.isInteger(value) || value < 1 || value > 720)) return 'Enter whole hours from 1 to 720 for each review time limit.';
+  if (hours.some((value, index) => index > 0 && value < hours[index - 1])) return 'A higher priority cannot have a longer review time limit than a lower one.';
+  return '';
+}
+
 function PolicySettings({ editable }) {
   const resource = useApiResource((signal) => getSettings(signal), []);
   const [form, setForm] = useState(null);
@@ -57,6 +66,12 @@ function PolicySettings({ editable }) {
           </FormGroup></Box>
       </Stack>
     </SectionCard>
+    <SectionCard title="Review time limits" titleId="sla-title" description="Hours from the customer's submission to a decision, counted around the clock (nights and weekends included). Changes apply to new submissions; deadlines already given do not move.">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, minmax(0, 1fr))' } }}>
+        {SLA_FIELDS.map(([key, label]) => <NumberField key={key} label={`${label} priority (hours)`} value={form[key]} onChange={set(key)} disabled={!editable} min={1} max={720} />)}
+      </Box>
+      {slaError(form) && <Alert severity="error" sx={{ mt: 2 }}>{slaError(form)}</Alert>}
+    </SectionCard>
     <SectionCard title="Verification thresholds" titleId="thresholds-title" description="Applied to new verification runs.">
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, minmax(0, 1fr))' } }}>
         <NumberField label="Name match: pass" value={form.name_match_pass} onChange={set('name_match_pass')} disabled={!editable} min={0.5} max={1} step={0.01} helper="0.5–1.0 similarity" />
@@ -83,7 +98,7 @@ function PolicySettings({ editable }) {
     </SectionCard>
     {editable && <Stack direction="row" spacing={1} justifyContent="flex-end">
       <Button onClick={() => setForm(resource.data)} disabled={busy}>Discard changes</Button>
-      <Button variant="contained" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save settings'}</Button>
+      <Button variant="contained" onClick={save} disabled={busy || Boolean(slaError(form))}>{busy ? 'Saving…' : 'Save settings'}</Button>
     </Stack>}
     <Typography variant="caption" color="text.secondary">Last updated {formatDate(form.updated_at)}. These are configurable controls designed with DPDP and RBI KYC practices in mind; they do not certify compliance.</Typography>
   </Stack>;

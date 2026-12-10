@@ -10,9 +10,9 @@ from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import AuditEvent, Customer, KycRequest, User
+from app.services import sla
 from app.services.requests import PRIORITY_RANK, request_output, scoped_requests
-
-REVIEW_STATUSES = ("DOCUMENTS_SUBMITTED", "VERIFICATION_IN_PROGRESS", "PENDING_REVIEW")
+from app.services.sla import REVIEW_STATUSES
 
 
 def _resubmitted():
@@ -21,10 +21,11 @@ def _resubmitted():
                           AuditEvent.bank_id == KycRequest.bank_id, AuditEvent.to_status == "CORRECTION_REQUIRED")
 
 
-def _views(user: User) -> dict:
+def _views(db: Session, user: User) -> dict:
     review = KycRequest.status.in_(REVIEW_STATUSES)
     return {
         "pending_review": KycRequest.status == "PENDING_REVIEW",
+        **sla.queue_conditions(db, user.bank_id),
         "failed_checks": review & (KycRequest.checks_failed > 0),
         "flagged": review & (KycRequest.checks_flagged > 0),
         "correction": review & _resubmitted(),
@@ -39,13 +40,14 @@ SORTS = {
     "priority": lambda: (PRIORITY_RANK.desc(), KycRequest.status_changed_at.asc()),
     "waiting": lambda: (KycRequest.status_changed_at.asc(),),
     "due_date": lambda: (KycRequest.due_date.is_(None), KycRequest.due_date.asc(), PRIORITY_RANK.desc()),
+    "deadline": lambda: (KycRequest.review_due_at.is_(None), KycRequest.review_due_at.asc(), PRIORITY_RANK.desc()),
     "checks": lambda: (KycRequest.checks_failed.desc(), KycRequest.checks_flagged.desc(), KycRequest.status_changed_at.asc()),
 }
 
 
 def review_queue(db: Session, user: User, view: str, search: str, priority: str | None, reviewer: str | None,
                  sort: str, page: int, page_size: int) -> dict:
-    views = _views(user)
+    views = _views(db, user)
     base = scoped_requests(user)
     counts = {name: db.scalar(select(func.count()).select_from(base.where(condition).subquery())) for name, condition in views.items()}
     query = base.where(views[view]).join(Customer, (Customer.id == KycRequest.customer_id) & (Customer.bank_id == KycRequest.bank_id))

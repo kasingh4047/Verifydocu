@@ -7,17 +7,17 @@ import { api } from '../api';
 import Icon from '../components/Icon';
 import {
   DataTable, EmptyState, ErrorAlert, FilterToolbar, isStaff, LoadingSkeleton, PageHeading, priorities, priorityLabels, PriorityChip,
-  SearchInput, StatusChip,
+  SearchInput, SlaChip, StatusChip,
 } from '../components/Shared';
 import useApiResource from '../hooks/useApiResource';
 import { getReviewQueue } from '../services/admin';
 import { tokens } from '../theme';
 
 const VIEWS = [
-  ['pending_review', 'Pending review'], ['failed_checks', 'Failed checks'], ['flagged', 'Flagged'], ['correction', 'Resubmitted'],
+  ['pending_review', 'Pending review'], ['overdue', 'Overdue'], ['due_soon', 'Due soon'], ['failed_checks', 'Failed checks'], ['flagged', 'Flagged'], ['correction', 'Resubmitted'],
   ['high_priority', 'High priority'], ['unassigned', 'Unassigned'], ['mine', 'Assigned to me'], ['all', 'All open'],
 ];
-const SORTS = [['priority', 'Priority, then oldest'], ['waiting', 'Longest waiting'], ['checks', 'Most check issues'], ['due_date', 'Due date']];
+const SORTS = [['priority', 'Priority, then oldest'], ['deadline', 'Review deadline'], ['waiting', 'Longest waiting'], ['checks', 'Most check issues'], ['due_date', 'Due date']];
 
 function waiting(since) {
   if (!since) return '—';
@@ -102,10 +102,10 @@ export default function ReviewQueue() {
       {queue.error && <Box sx={{ px: 2.5 }}><ErrorAlert error={queue.error} onRetry={queue.retry} /></Box>}
       {!data && !queue.error ? <LoadingSkeleton rows={5} /> : data && (data.items.length === 0 ?
         <EmptyState icon="check" title="Nothing here" description="No applications match this view. New submissions appear automatically after their checks finish." /> :
-        <DataTable size="small" minWidth={980}>
+        <DataTable size="small" minWidth={1120}>
           <TableHead><TableRow>
             <TableCell>Application</TableCell><TableCell>Status</TableCell><TableCell>Priority</TableCell><TableCell>Automated checks</TableCell>
-            <TableCell>Waiting</TableCell><TableCell>Reviewer</TableCell><TableCell align="right">Action</TableCell>
+            <TableCell>Waiting</TableCell><TableCell>Review deadline</TableCell><TableCell>Reviewer</TableCell><TableCell align="right">Action</TableCell>
           </TableRow></TableHead>
           <TableBody>{data.items.map((row) => <TableRow key={row.id} hover>
             <TableCell><Typography variant="body2" sx={{ fontWeight: 650 }}>{row.customer_name}</Typography>
@@ -114,6 +114,7 @@ export default function ReviewQueue() {
             <TableCell>{staff ? <InlinePriority row={row} onSaved={refresh} /> : <PriorityChip priority={row.priority} />}</TableCell>
             <TableCell><CheckSummary failed={row.checks_failed} flagged={row.checks_flagged} /></TableCell>
             <TableCell sx={{ whiteSpace: 'nowrap' }}>{waiting(row.status_changed_at)}</TableCell>
+            <TableCell><SlaChip status={row.sla_status} dueAt={row.sla_due_at} /></TableCell>
             <TableCell>{staff ? <InlineAssign row={row} reviewers={reviewers} onSaved={refresh} /> : (row.reviewer_name || 'Unassigned')}</TableCell>
             <TableCell align="right"><Button component={Link} to={`/bank/requests/${row.id}/workspace`} size="small" variant="outlined" endIcon={<Icon name="arrow" sx={{ fontSize: 15 }} />}
               aria-label={`Review ${row.reference}`}>Review</Button></TableCell>

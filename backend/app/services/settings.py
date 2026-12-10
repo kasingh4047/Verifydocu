@@ -29,7 +29,8 @@ MANDATORY_CANDIDATES = {
 }
 FIELDS = ("document_retention_days", "kyc_data_retention_days", "audit_retention_days", "incomplete_request_expiry_days",
           "document_download_roles", "export_roles", "mask_pii_in_exports", "mandatory_checks", "allow_override",
-          "name_match_pass", "name_match_warn", "expiry_warning_days", "address_proof_max_age_days")
+          "name_match_pass", "name_match_warn", "expiry_warning_days", "address_proof_max_age_days",
+          "sla_urgent_hours", "sla_high_hours", "sla_normal_hours", "sla_low_hours")
 
 
 class SettingsInput(BaseModel):
@@ -47,6 +48,11 @@ class SettingsInput(BaseModel):
     name_match_warn: float = Field(ge=0.3, le=1.0)
     expiry_warning_days: int = Field(ge=0, le=365)
     address_proof_max_age_days: int = Field(ge=30, le=730)
+    # Review time limits in elapsed hours (up to 30 days).
+    sla_urgent_hours: int = Field(ge=1, le=720)
+    sla_high_hours: int = Field(ge=1, le=720)
+    sla_normal_hours: int = Field(ge=1, le=720)
+    sla_low_hours: int = Field(ge=1, le=720)
     version: int = Field(ge=1)
 
     @field_validator("document_download_roles")
@@ -74,6 +80,12 @@ class SettingsInput(BaseModel):
     def thresholds_ordered(self):
         if self.name_match_warn > self.name_match_pass:
             raise ValueError("The warning threshold cannot exceed the pass threshold")
+        return self
+
+    @model_validator(mode="after")
+    def sla_ordered(self):
+        if not self.sla_urgent_hours <= self.sla_high_hours <= self.sla_normal_hours <= self.sla_low_hours:
+            raise ValueError("A higher priority cannot have a longer review time limit than a lower one")
         return self
 
 

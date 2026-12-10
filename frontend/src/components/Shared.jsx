@@ -139,6 +139,25 @@ export function PriorityChip({ priority }) {
 
 
 
+// Review SLA: state of the deadline and the time left or exceeded.
+const slaStyles = {
+  ON_TIME: ['On time', tokens.successSoft, tokens.success], DUE_SOON: ['Due soon', tokens.warningSoft, tokens.warning], OVERDUE: ['Overdue', tokens.dangerSoft, tokens.danger],
+};
+
+function duration(milliseconds) {
+  const minutes = Math.max(1, Math.floor(Math.abs(milliseconds) / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  return minutes < 48 * 60 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 1440)} days`;
+}
+
+export function SlaChip({ status, dueAt }) {
+  if (!slaStyles[status]) return '—';
+  const [label, background, color] = slaStyles[status];
+  const left = new Date(`${dueAt}Z`).getTime() - Date.now();
+  return <Chip size="small" label={`${label} · ${duration(left)} ${status === 'OVERDUE' ? 'late' : 'left'}`} title={`Review deadline: ${formatDate(dueAt)}`}
+    sx={{ height: 22, borderRadius: '6px', bgcolor: background, color, fontSize: '0.6875rem', fontWeight: 650 }} />;
+}
+
 // Label/value pair used in detail cards.
 
 export function DetailItem({ label, children }) {

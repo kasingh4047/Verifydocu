@@ -23,6 +23,8 @@ REQUEST_STATUSES = (
     "CANCELLED",
 )
 REQUEST_PRIORITIES = ("LOW", "NORMAL", "HIGH", "URGENT")
+# Default review time limits (elapsed hours from submission); each bank can change them in its settings.
+DEFAULT_SLA_HOURS = {"URGENT": 4, "HIGH": 8, "NORMAL": 24, "LOW": 72}
 BANK_ROLE_VALUES = ("BANK_ADMIN", "KYC_EXECUTIVE", "BANK_REVIEWER", "AUDITOR")
 UNSCOPED_ROLE_VALUES = ("SUPER_ADMIN", "CUSTOMER")
 AUDIT_ACTOR_TYPES = ("USER", "CUSTOMER", "SYSTEM")

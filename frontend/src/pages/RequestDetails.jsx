@@ -9,7 +9,7 @@ import OnboardingLinkCard from '../components/requests/OnboardingLinkCard';
 import WorkflowActions from '../components/requests/WorkflowActions';
 import {
   ConfirmDialog, DetailGrid, DetailItem, documentLabels, ErrorAlert, formatDate, formatShortDate, isStaff, Loading,
-  PageHeading, PriorityChip, SectionCard, StatusChip,
+  PageHeading, PriorityChip, SectionCard, SlaChip, StatusChip,
 } from '../components/Shared';
 import { EditRequestForm } from './Requests';
 import usePolling from '../hooks/usePolling';
@@ -131,6 +131,7 @@ export function RequestDetails() {
             <DetailItem label="Customer">{record.customer_name} <Typography component="span" variant="caption" color="text.secondary">({record.customer_reference})</Typography></DetailItem>
             <DetailItem label="Required documents">{record.required_documents.map((key) => documentLabels[key] || key).join(', ')}</DetailItem>
             <DetailItem label="Due date">{record.due_date ? formatShortDate(record.due_date) : 'No due date'}</DetailItem>
+            {record.sla_status && <DetailItem label="Review deadline">{formatDate(record.sla_due_at)} <SlaChip status={record.sla_status} dueAt={record.sla_due_at} /></DetailItem>}
             <DetailItem label="Last updated">{formatDate(record.updated_at)}</DetailItem>
             <DetailItem label="Internal remarks">{record.remarks || 'None'}</DetailItem>
           </DetailGrid>
