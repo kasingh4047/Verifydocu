@@ -45,7 +45,7 @@ function InlineAssign({ row, reviewers, onSaved }) {
     catch (err) { setError(err.message); setValue(row.assigned_reviewer_id || ''); }
   }
   return <TextField select size="small" value={value} onChange={(event) => save(event.target.value)} error={Boolean(error)} title={error || undefined}
-    slotProps={{ htmlInput: { 'aria-label': `Reviewer for ${row.reference}` } }} sx={{ minWidth: 150 }}>
+    slotProps={{ htmlInput: { 'aria-label': `Reviewer for ${row.reference}` } }} sx={{ width: 140 }}>
     <MenuItem value="">Unassigned</MenuItem>{reviewers.map((item) => <MenuItem key={item.id} value={item.id}>{item.username}</MenuItem>)}
   </TextField>;
 }
@@ -102,19 +102,19 @@ export default function ReviewQueue() {
       {queue.error && <Box sx={{ px: 2.5 }}><ErrorAlert error={queue.error} onRetry={queue.retry} /></Box>}
       {!data && !queue.error ? <LoadingSkeleton rows={5} /> : data && (data.items.length === 0 ?
         <EmptyState icon="check" title="Nothing here" description="No applications match this view. New submissions appear automatically after their checks finish." /> :
-        <DataTable size="small" minWidth={1120}>
+        <DataTable size="small" minWidth={940} sx={{ '& .MuiTableCell-root': { px: 1.25 }, '& .MuiTableCell-root:first-of-type': { pl: 2 }, '& .MuiTableCell-root:last-of-type': { pr: 2 } }}>
           <TableHead><TableRow>
-            <TableCell>Application</TableCell><TableCell>Status</TableCell><TableCell>Priority</TableCell><TableCell>Automated checks</TableCell>
-            <TableCell>Waiting</TableCell><TableCell>Review deadline</TableCell><TableCell>Reviewer</TableCell><TableCell align="right">Action</TableCell>
+            <TableCell>Application</TableCell><TableCell>Status</TableCell><TableCell>Priority</TableCell><TableCell>Checks</TableCell>
+            <TableCell>Review deadline</TableCell><TableCell>Reviewer</TableCell><TableCell align="right">Action</TableCell>
           </TableRow></TableHead>
           <TableBody>{data.items.map((row) => <TableRow key={row.id} hover>
             <TableCell><Typography variant="body2" sx={{ fontWeight: 650 }}>{row.customer_name}</Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'ui-monospace, Consolas, monospace' }}>{row.reference}</Typography></TableCell>
+              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'ui-monospace, Consolas, monospace', whiteSpace: 'nowrap' }}>{row.reference}</Typography></TableCell>
             <TableCell><StatusChip status={row.status} /></TableCell>
             <TableCell>{staff ? <InlinePriority row={row} onSaved={refresh} /> : <PriorityChip priority={row.priority} />}</TableCell>
             <TableCell><CheckSummary failed={row.checks_failed} flagged={row.checks_flagged} /></TableCell>
-            <TableCell sx={{ whiteSpace: 'nowrap' }}>{waiting(row.status_changed_at)}</TableCell>
-            <TableCell><SlaChip status={row.sla_status} dueAt={row.sla_due_at} /></TableCell>
+            <TableCell sx={{ whiteSpace: 'nowrap' }}><SlaChip status={row.sla_status} dueAt={row.sla_due_at} />
+              <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.25 }}>Waiting {waiting(row.status_changed_at)}</Typography></TableCell>
             <TableCell>{staff ? <InlineAssign row={row} reviewers={reviewers} onSaved={refresh} /> : (row.reviewer_name || 'Unassigned')}</TableCell>
             <TableCell align="right"><Button component={Link} to={`/bank/requests/${row.id}/workspace`} size="small" variant="outlined" endIcon={<Icon name="arrow" sx={{ fontSize: 15 }} />}
               aria-label={`Review ${row.reference}`}>Review</Button></TableCell>

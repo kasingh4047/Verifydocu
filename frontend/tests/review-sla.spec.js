@@ -25,6 +25,7 @@ async function mock(page, role) {
       const items = url.searchParams.get('view') === 'overdue' ? rows.slice(0, 1) : rows;
       return json({ items, total: items.length, page: 1, page_size: 20, counts: { pending_review: 3, overdue: 1, due_soon: 1, mine: 3, all: 3 } });
     }
+    if (url.pathname === '/api/kyc-requests/reviewers') return json([{ id: 'r1', username: 'synthetic-reviewer' }]);
     if (url.pathname === '/api/settings') {
       if (route.request().method() === 'PUT') { calls.saved.push(route.request().postDataJSON()); return json({ ...settings, ...route.request().postDataJSON(), version: 2 }); }
       return json(settings);
@@ -47,6 +48,19 @@ test('the queue labels review deadlines and filters and sorts by them', async ({
   await expect(page.getByRole('row', { name: /Synthetic Soon/ })).toHaveCount(0);
   await expect(page.getByRole('row', { name: /Synthetic Late/ })).toBeVisible();
 });
+
+for (const role of ['BANK_REVIEWER', 'BANK_ADMIN']) {
+  test(`the queue fits a laptop screen without scrolling sideways (${role})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1340, height: 700 });
+    await mock(page, role);
+    await page.goto('/bank/queue');
+    const review = page.getByRole('link', { name: 'Review KYC-261210-LATE01' });
+    await expect(review).toBeVisible();
+    await expect(page.getByRole('row', { name: /Synthetic Late/ })).toContainText('Waiting 4 h');
+    const fits = await page.getByRole('table').evaluate((table) => table.parentElement.scrollWidth <= table.parentElement.clientWidth);
+    expect(fits).toBe(true);
+  });
+}
 
 test('review time limits are validated before saving', async ({ page }) => {
   const calls = await mock(page, 'BANK_ADMIN');
