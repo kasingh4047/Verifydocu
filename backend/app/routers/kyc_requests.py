@@ -9,7 +9,7 @@ from app.dependencies import bank_member, bank_staff, get_db, require_origin
 from app.models import User
 from app.schemas import (
     ApplicantDetailsOut, AssignmentInput, AuditOut, CancelInput, ExecutiveAssignmentInput, OnboardingLinkIssued, OnboardingLinkStatus,
-    PriorityInput, RequestInput, RequestOut, RequestPage, RequestPriority, RequestStatus, RequestUpdate, ReviewerOut,
+    MemberOut, PriorityInput, RequestInput, RequestOut, RequestPage, RequestPriority, RequestStatus, RequestUpdate, ReviewerOut,
     SortOrder, TransitionInput, VersionInput,
 )
 from app.security import Role
@@ -53,7 +53,7 @@ def reviewers(user: User = Depends(bank_staff), db: Session = Depends(get_db)):
     return _members(db, user, Role.BANK_REVIEWER)
 
 
-@router.get("/executives", response_model=list[ReviewerOut])
+@router.get("/executives", response_model=list[MemberOut])
 def executives(user: User = Depends(bank_staff), db: Session = Depends(get_db)):
     return _members(db, user, Role.KYC_EXECUTIVE)
 

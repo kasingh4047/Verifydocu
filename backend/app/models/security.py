@@ -42,6 +42,8 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Set after an administrator creates the account or resets its password.
     must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Reviewers only: while False, automatic assignment gives this reviewer no new requests.
+    is_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
 

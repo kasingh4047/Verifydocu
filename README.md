@@ -485,8 +485,18 @@ weekends and holidays count. The clock starts when the customer submits (waiting
 be assigned counts) and restarts on resubmission after a correction. Changing the priority
 recalculates the deadline; changing the settings affects new submissions only. Requests show as
 `ON_TIME`, `DUE_SOON` (last quarter of the limit) or `OVERDUE`, and the queue has `overdue` and
-`due_soon` views and a `deadline` sort. There are no SLA alerts, automatic reviewer assignment or
-on-time reports yet.
+`due_soon` views and a `deadline` sort. There are no SLA alerts or on-time reports yet.
+
+**Automatic reviewer assignment** (`app/services/assignment.py`, revision `0011_auto_assignment`):
+when a customer submits, the request goes to the bank's reviewer with the fewest open requests
+(ties go by username). Only active, available reviewers who have replaced their temporary password
+are considered. It is on by default; bank admins turn it off under Settings, Reviewer assignment.
+Reviewers switch between Available and Away in the profile menu, and admins can do it for them under
+Settings, Users and roles. Going away stops new requests only; requests already held stay with the reviewer.
+A request that already has an active reviewer keeps them, including after a correction. If nobody is
+available, the request waits as unassigned and the verification worker assigns it later (about every
+30 seconds when idle). A request staff unassigned after submission is left for staff. Each automatic
+choice is audited as `REVIEWER_ASSIGNED` by `SYSTEM` and the reviewer is notified.
 
 ## Upload security: outstanding before real data
 

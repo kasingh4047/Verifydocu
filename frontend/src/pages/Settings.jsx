@@ -66,6 +66,11 @@ function PolicySettings({ editable }) {
           </FormGroup></Box>
       </Stack>
     </SectionCard>
+    <SectionCard title="Reviewer assignment" titleId="assignment-title" description="Who gets a request when the customer submits their documents. Staff can still change the reviewer.">
+      <FormControlLabel control={<Switch checked={form.auto_assign_reviewers} disabled={!editable} onChange={(event) => set('auto_assign_reviewers')(event.target.checked)} />}
+        label="Assign new requests automatically to the available reviewer with the fewest open requests" />
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>If every reviewer is away, requests wait as unassigned and are assigned when a reviewer is available again. When this is off, staff assign each request.</Typography>
+    </SectionCard>
     <SectionCard title="Review time limits" titleId="sla-title" description="Hours from the customer's submission to a decision, counted around the clock (nights and weekends included). Changes apply to new submissions; deadlines already given do not move.">
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, minmax(0, 1fr))' } }}>
         {SLA_FIELDS.map(([key, label]) => <NumberField key={key} label={`${label} priority (hours)`} value={form[key]} onChange={set(key)} disabled={!editable} min={1} max={720} />)}
@@ -140,8 +145,8 @@ function Users({ currentUser }) {
       </Stack>
     </SectionCard>
     <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
-      {!resource.data ? <LoadingSkeleton rows={4} /> : <DataTable size="small" minWidth={760} aria-label="Bank users">
-        <TableHead><TableRow><TableCell>User</TableCell><TableCell>Role</TableCell><TableCell>Status</TableCell><TableCell>Open assignments</TableCell><TableCell align="right">Actions</TableCell></TableRow></TableHead>
+      {!resource.data ? <LoadingSkeleton rows={4} /> : <DataTable size="small" minWidth={880} aria-label="Bank users">
+        <TableHead><TableRow><TableCell>User</TableCell><TableCell>Role</TableCell><TableCell>Status</TableCell><TableCell>New requests</TableCell><TableCell>Open assignments</TableCell><TableCell align="right">Actions</TableCell></TableRow></TableHead>
         <TableBody>{resource.data.map((user) => {
           const self = user.id === currentUser.id;
           return <TableRow key={user.id} hover>
@@ -152,6 +157,9 @@ function Users({ currentUser }) {
               {BANK_ROLE_OPTIONS.map((role) => <MenuItem key={role} value={role}>{roleLabels[role]}</MenuItem>)}
             </TextField></TableCell>
             <TableCell><StatusChip status={user.is_active ? 'ACTIVE' : 'INACTIVE'} /></TableCell>
+            <TableCell>{user.role === 'BANK_REVIEWER' && user.is_active ? <FormControlLabel label={<Typography variant="body2">{user.is_available ? 'Available' : 'Away'}</Typography>}
+              control={<Switch size="small" checked={user.is_available} onChange={(event) => run(() => updateUser(user.id, { is_available: event.target.checked }))}
+                slotProps={{ input: { 'aria-label': `${user.username} is available for new requests` } }} />} /> : '—'}</TableCell>
             <TableCell>{user.open_assignments || '—'}</TableCell>
             <TableCell align="right">{!self && <Stack direction="row" spacing={0.5} justifyContent="flex-end">
               <Button size="small" onClick={() => setConfirm({ kind: 'reset', user })}>Reset password</Button>

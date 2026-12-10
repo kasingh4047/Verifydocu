@@ -246,10 +246,14 @@ class AuditOut(BaseModel):
     details: dict | None = None
 
 
-class ReviewerOut(BaseModel):
+class MemberOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     username: str
+
+
+class ReviewerOut(MemberOut):
+    is_available: bool
 
 
 # --- onboarding links and customer portal -------------------------------------

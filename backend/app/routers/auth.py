@@ -10,6 +10,7 @@ from app.dependencies import cookie_name, current_user, get_db, require_origin
 from app.models import AuthSession, Bank, User
 from app.security import ROLE_PERMISSIONS, Role, hash_password, normalize_username, token_digest, validate_password, verify_password
 from app.services.common import audit
+from app.services.users import change_availability
 
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -28,6 +29,7 @@ class UserResponse(BaseModel):
     bank_name: str | None = None
     max_upload_mb: int = 10
     must_change_password: bool = False
+    is_available: bool = True
     permissions: list[str]
 
 
@@ -112,8 +114,20 @@ def me(request: Request, response: Response, user: User = Depends(current_user),
         bank_name=db.scalar(select(Bank.name).where(Bank.id == user.bank_id)) if user.bank_id else None,
         max_upload_mb=request.app.state.settings.max_upload_mb,
         must_change_password=user.must_change_password,
+        is_available=user.is_available,
         permissions=sorted(ROLE_PERMISSIONS[Role(user.role)]),
     )
+
+
+class AvailabilityChange(BaseModel):
+    is_available: bool
+
+
+@router.put("/availability", dependencies=[Depends(require_origin)], status_code=204)
+def set_availability(payload: AvailabilityChange, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A reviewer says whether they can take new requests. Requests they already have stay with them."""
+    change_availability(db, user, user, payload.is_available)
+    db.commit()
 
 
 class PasswordChange(BaseModel):

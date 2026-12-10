@@ -33,6 +33,7 @@ class NewUser(StrictModel):
 class UserUpdate(StrictModel):
     role: BankRole | None = None
     is_active: bool | None = None
+    is_available: bool | None = None
 
 
 class ErasureInput(StrictModel):
@@ -77,7 +78,8 @@ def create_user(payload: NewUser, user: User = Depends(bank_admin), db: Session 
 
 @router.patch("/users/{user_id}", dependencies=[Depends(require_origin)])
 def update_user(user_id: str, payload: UserUpdate, user: User = Depends(bank_admin), db: Session = Depends(get_db)):
-    return users.update_user(db, user, user_id, Role(payload.role) if payload.role else None, payload.is_active)
+    return users.update_user(db, user, user_id, Role(payload.role) if payload.role else None, payload.is_active,
+                             payload.is_available)
 
 
 @router.post("/users/{user_id}/reset-password", dependencies=[Depends(require_origin)])

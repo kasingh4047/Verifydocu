@@ -13,8 +13,9 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import AuthSession, Bank, KycRequest, User
+from app.models import AuthSession, Bank, User
 from app.security import BANK_ROLES, Role, hash_password, normalize_username
+from app.services.assignment import open_assignments
 from app.services.common import audit
 
 
@@ -22,16 +23,13 @@ def temporary_password() -> str:
     return secrets.token_urlsafe(15)  # ~120 bits, satisfies the 12-character minimum
 
 
-def user_output(user: User, open_assignments: int = 0) -> dict:
-    return {"id": user.id, "username": user.username, "role": user.role, "is_active": user.is_active,
-            "must_change_password": user.must_change_password, "created_at": user.created_at, "open_assignments": open_assignments}
+def user_output(user: User, open_count: int = 0) -> dict:
+    return {"id": user.id, "username": user.username, "role": user.role, "is_active": user.is_active, "is_available": user.is_available,
+            "must_change_password": user.must_change_password, "created_at": user.created_at, "open_assignments": open_count}
 
 
 def list_users(db: Session, admin: User) -> list[dict]:
-    open_counts = dict(db.execute(
-        select(KycRequest.assigned_reviewer_id, func.count()).where(
-            KycRequest.bank_id == admin.bank_id, KycRequest.status.not_in(("APPROVED", "REJECTED", "CANCELLED")))
-        .group_by(KycRequest.assigned_reviewer_id)).all())
+    open_counts = open_assignments(db, admin.bank_id)
     users = db.scalars(select(User).where(User.bank_id == admin.bank_id).order_by(User.username)).all()
     return [user_output(user, open_counts.get(user.id, 0)) for user in users]
 
@@ -85,7 +83,8 @@ def _revoke_sessions(db: Session, user: User) -> None:
     db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
 
 
-def update_user(db: Session, admin: User, user_id: str, role: Role | None, is_active: bool | None) -> dict:
+def update_user(db: Session, admin: User, user_id: str, role: Role | None, is_active: bool | None,
+                is_available: bool | None = None) -> dict:
     user = _find(db, admin, user_id)
     if user.id == admin.id and ((role and role != Role(user.role)) or is_active is False):
         raise HTTPException(status_code=409, detail="You cannot change your own role or deactivate your own account")
@@ -103,8 +102,19 @@ def update_user(db: Session, admin: User, user_id: str, role: Role | None, is_ac
         audit(db, admin, "USER_REACTIVATED" if is_active else "USER_DEACTIVATED", "USER", user.id)
         if not is_active:
             _revoke_sessions(db, user)
+    if is_available is not None:
+        change_availability(db, admin, user, is_available)
     db.commit()
     return user_output(user)
+
+
+def change_availability(db: Session, actor: User, user: User, is_available: bool) -> None:
+    """Whether automatic assignment may give this reviewer new requests (caller commits)."""
+    if user.role != Role.BANK_REVIEWER:
+        raise HTTPException(status_code=409, detail="Only reviewers can be set as available or away")
+    if user.is_available != is_available:
+        user.is_available = is_available
+        audit(db, actor, "REVIEWER_AVAILABLE" if is_available else "REVIEWER_AWAY", "USER", user.id)
 
 
 def reset_password(db: Session, admin: User, user_id: str) -> dict:

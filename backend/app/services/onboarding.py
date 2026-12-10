@@ -16,7 +16,7 @@ from app.models import ApplicantSubmission, Bank, Customer, Document, DocumentVe
 from app.models.kyc import utcnow
 from app.security import token_digest
 from app.services import documents as document_service
-from app.services import workflow
+from app.services import assignment, workflow
 from app.services.common import audit, check_version, commit
 from app.services.requests import apply_transition, get_request, revoke_active_links
 from app.storage import DocumentStore
@@ -209,6 +209,7 @@ def submit(db: Session, token: OnboardingToken, payload, *, store: DocumentStore
         raise HTTPException(status_code=409, detail="Upload every requested document before submitting")
     apply_transition(db, record, "DOCUMENTS_SUBMITTED", actor=workflow.Actor.CUSTOMER, user=None)
     document_service.mark_submitted(db, record)
+    assignment.auto_assign(db, record)
     # Automated checks run in the background; the customer gets an immediate response.
     # Every submission re-checks all documents: corrected details change the matching results.
     from app.verification.jobs import enqueue_for_request

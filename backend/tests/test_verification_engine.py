@@ -12,7 +12,7 @@ from app.verification import jobs
 from app.verification.ocr import find_tesseract
 from samples import aadhaar_number, card_image, text_pdf
 from test_bank_portal import HEADERS, client, create_customer, create_request, login  # noqa: F401
-from test_kyc_management import DETAILS, issue_link, kyc, portal_client, post, transition  # noqa: F401
+from test_kyc_management import DETAILS, issue_link, kyc, portal_client, post, transition, turn_off_auto_assignment  # noqa: F401
 
 requires_tesseract = pytest.mark.skipif(find_tesseract(None) is None, reason="Tesseract OCR is not installed")
 NAME = DETAILS["full_name"]  # "Synthetic Person"
@@ -30,8 +30,11 @@ def upload(portal, category, data, name, content_type):
     return response.json()
 
 
-def start(kyc, documents=("PAN_CARD",), reviewer="review-a", customer=None, mobile="9876543210"):  # noqa: F811
+def start(kyc, documents=("PAN_CARD",), reviewer="review-a", customer=None, mobile="9876543210", auto_assign=False):  # noqa: F811
+    """With ``reviewer=None`` the request stays unassigned unless ``auto_assign`` is set."""
     login(kyc, "admin-a")
+    if not reviewer and not auto_assign:
+        turn_off_auto_assignment(kyc)
     customer = customer or create_customer(kyc, mobile=mobile)
     record = create_request(kyc, customer["id"], list(documents))
     if reviewer:

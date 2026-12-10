@@ -147,7 +147,7 @@ function NewRequestForm({ onCancel, onSave, initialCustomerId }) {
           <MenuItem value="">Unassigned</MenuItem>{executives.map((item) => <MenuItem key={item.id} value={item.id}>{item.username}</MenuItem>)}
         </TextField>
         <TextField select label="Reviewer" value={form.assigned_reviewer_id} onChange={set('assigned_reviewer_id')} helperText={reviewers.length ? ' ' : 'No active reviewers'}>
-          <MenuItem value="">Unassigned</MenuItem>{reviewers.map((item) => <MenuItem key={item.id} value={item.id}>{item.username}</MenuItem>)}
+          <MenuItem value="">Unassigned</MenuItem>{reviewers.map((item) => <MenuItem key={item.id} value={item.id}>{item.username}{item.is_available === false ? ' (away)' : ''}</MenuItem>)}
         </TextField>
       </Box>
     </FormSection><Divider />

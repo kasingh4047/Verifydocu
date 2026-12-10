@@ -67,7 +67,7 @@ export default function BankLayout() {
   return <Box sx={{ display: 'flex', minHeight: '100vh' }}>
     <Sidebar user={user} mobile={mobile} open={sidebarOpen} onClose={() => setSidebarOpen(false)} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
     <Box sx={{ flex: 1, minWidth: 0 }}>
-      <TopHeader user={user} onMenu={() => setSidebarOpen(true)} onLogout={logout} />
+      <TopHeader user={user} onUserChanged={loadUser} onMenu={() => setSidebarOpen(true)} onLogout={logout} />
       <Container component="main" maxWidth={false} sx={{ maxWidth: 1480, py: { xs: 2.5, md: 3.5 }, px: { xs: 2, md: 3.5 } }}><ErrorAlert error={error} /><Suspense fallback={<Loading />}><Outlet context={{ user }} /></Suspense></Container>
     </Box>
   </Box>;

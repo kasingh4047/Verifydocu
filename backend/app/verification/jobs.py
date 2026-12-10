@@ -29,6 +29,7 @@ from app.models import Document, KycRequest, User, VerificationJob
 from app.models.kyc import utcnow
 from app.security import Role, STAFF_ROLES
 from app.services import workflow
+from app.services.assignment import assign_waiting_requests
 from app.services.common import audit, commit
 from app.services.requests import apply_transition, get_request
 from app.verification import checks
@@ -220,6 +221,8 @@ class Worker:
                         with Session(self.engine) as db:
                             if recovered := recover_stale(db):
                                 logger.info("Re-queued %s stale verification jobs", recovered)
+                            if assigned := assign_waiting_requests(db):
+                                logger.info("Assigned %s waiting requests to reviewers", assigned)
                             if moved := route_waiting_requests(db):
                                 logger.info("Routed %s verified requests to review", moved)
                     except Exception:  # noqa: BLE001

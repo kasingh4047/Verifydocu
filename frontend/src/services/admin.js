@@ -22,6 +22,7 @@ export const listErasures = (signal) => api('/compliance/erasure-requests', { si
 export const requestErasure = (payload) => send('POST', '/compliance/erasure-requests', payload);
 export const decideErasure = (deletionId, payload) => send('POST', `/compliance/erasure-requests/${id(deletionId)}/decision`, payload);
 export const runRetention = (execute) => send('POST', '/compliance/retention-run', { execute });
+export const setAvailability = (isAvailable) => send('PUT', '/auth/availability', { is_available: isAvailable });
 export const changePassword = (payload) => send('POST', '/auth/password', payload);
 
 // Platform (super admin)

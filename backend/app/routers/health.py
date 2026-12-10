@@ -8,7 +8,7 @@ from sqlalchemy import text
 from app.verification.ocr import find_tesseract
 
 router = APIRouter(tags=["health"])
-EXPECTED_REVISION = "0010_review_sla"
+EXPECTED_REVISION = "0011_auto_assignment"
 
 
 class HealthResponse(BaseModel):

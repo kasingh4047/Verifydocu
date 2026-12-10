@@ -14,7 +14,7 @@ function describe(event, names) {
     case 'STATUS_CHANGED': return [`${statusLabel(event.from_status)} → ${statusLabel(event.to_status)}`, 'arrow', 'violet'];
     case 'REQUEST_CANCELLED': return ['Request cancelled', 'reject', 'slate'];
     case 'REQUEST_UPDATED': return [`Details updated${details.fields?.length ? ` (${details.fields.map((field) => fieldLabels[field] || field).join(', ')})` : ''}`, 'requests', 'slate'];
-    case 'REVIEWER_ASSIGNED': return [event.to_reviewer_id ? `Reviewer assigned: ${name(event.to_reviewer_id)}` : 'Reviewer unassigned', 'users', 'blue'];
+    case 'REVIEWER_ASSIGNED': return [event.to_reviewer_id ? `Reviewer assigned${details.automatic ? ' automatically' : ''}: ${name(event.to_reviewer_id)}` : 'Reviewer unassigned', 'users', 'blue'];
     case 'EXECUTIVE_ASSIGNED': return [details.to_executive_id ? `Executive assigned: ${name(details.to_executive_id)}` : 'Executive unassigned', 'users', 'blue'];
     case 'PRIORITY_CHANGED': return [`Priority ${priorityLabels[details.from] || details.from} → ${priorityLabels[details.to] || details.to}`, 'trend', 'amber'];
     case 'ONBOARDING_LINK_ISSUED': return [`Onboarding link issued${details.replaced_previous ? ' (previous link revoked)' : ''}`, 'shield', 'teal'];

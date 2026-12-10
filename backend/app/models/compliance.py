@@ -35,6 +35,8 @@ class BankSettings(Base):
     mandatory_checks: Mapped[list] = mapped_column(JSON, nullable=False, default=lambda: [
         "validation.id_format", "validation.expiry", "matching.name_declared", "matching.dob_declared", "duplicates.identity"])
     allow_override: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Give each submitted request to the available reviewer with the fewest open requests
+    auto_assign_reviewers: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Review SLA: elapsed hours from submission to decision, per priority
     sla_urgent_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=DEFAULT_SLA_HOURS["URGENT"])
     sla_high_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=DEFAULT_SLA_HOURS["HIGH"])

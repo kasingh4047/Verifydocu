@@ -28,7 +28,7 @@ MANDATORY_CANDIDATES = {
     "quality.resolution": "Sufficient resolution",
 }
 FIELDS = ("document_retention_days", "kyc_data_retention_days", "audit_retention_days", "incomplete_request_expiry_days",
-          "document_download_roles", "export_roles", "mask_pii_in_exports", "mandatory_checks", "allow_override",
+          "document_download_roles", "export_roles", "mask_pii_in_exports", "mandatory_checks", "allow_override", "auto_assign_reviewers",
           "name_match_pass", "name_match_warn", "expiry_warning_days", "address_proof_max_age_days",
           "sla_urgent_hours", "sla_high_hours", "sla_normal_hours", "sla_low_hours")
 
@@ -44,6 +44,7 @@ class SettingsInput(BaseModel):
     mask_pii_in_exports: bool
     mandatory_checks: list[str]
     allow_override: bool
+    auto_assign_reviewers: bool
     name_match_pass: float = Field(ge=0.5, le=1.0)
     name_match_warn: float = Field(ge=0.3, le=1.0)
     expiry_warning_days: int = Field(ge=0, le=365)

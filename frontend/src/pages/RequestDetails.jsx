@@ -45,7 +45,7 @@ function AssignmentCard({ record, staff, reviewers, executives, onAssign }) {
       {staff && open && <>
         <Stack direction="row" spacing={1} alignItems="flex-start">
           <TextField select label="Assign reviewer" value={reviewer} onChange={(event) => setReviewer(event.target.value)} size="small" sx={{ flex: 1, minWidth: 0 }}>
-            <MenuItem value="">Unassigned</MenuItem>{reviewers.map((item) => <MenuItem key={item.id} value={item.id}>{item.username}</MenuItem>)}
+            <MenuItem value="">Unassigned</MenuItem>{reviewers.map((item) => <MenuItem key={item.id} value={item.id}>{item.username}{item.is_available === false ? ' (away)' : ''}</MenuItem>)}
           </TextField>
           <Button variant="outlined" onClick={() => setConfirm('reviewer')} disabled={reviewer === (record.assigned_reviewer_id || '')}>Save assignment</Button>
         </Stack>

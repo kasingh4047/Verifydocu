@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.models import AuditEvent, KycRequest, OnboardingToken, User
 from app.models.kyc import utcnow
 from app.security import Role, hash_password, token_digest
-from app.services import workflow
+from app.services import settings as settings_service, workflow
 from app.services.workflow import Actor
 from test_bank_portal import HEADERS, PASSWORD, client, create_customer, create_request, login  # noqa: F401
 
@@ -25,6 +25,12 @@ def kyc(client):  # noqa: F811
         ])
         db.commit()
     return client
+
+
+def turn_off_auto_assignment(kyc):
+    with Session(kyc.app.state.engine) as db:
+        settings_service.get_or_create(db, "bank-a").auto_assign_reviewers = False
+        db.commit()
 
 
 def post(client, path, payload):
@@ -204,6 +210,7 @@ def test_role_permissions_for_executive_auditor_and_reviewer(kyc):
 
 
 def test_review_transitions_require_assignment_and_reasons(kyc):
+    turn_off_auto_assignment(kyc)
     login(kyc, "admin-a")
     record = create_request(kyc, create_customer(kyc)["id"])
     link = issue_link(kyc, record)
