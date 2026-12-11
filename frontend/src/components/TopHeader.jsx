@@ -11,6 +11,7 @@ import { tokens } from '../theme';
 function contextFor(pathname) {
   if (pathname === '/bank') return { section: 'Dashboard', title: 'Overview' };
   if (pathname === '/bank/queue') return { section: 'Verification queue', title: 'Work queue' };
+  if (pathname === '/bank/re-kyc') return { section: 'Re-KYC', title: 'Re-KYC due' };
   if (pathname === '/bank/reports') return { section: 'Compliance', title: 'Reports and analytics' };
   if (pathname === '/bank/audit') return { section: 'Compliance', title: 'Audit logs' };
   if (pathname === '/bank/settings') return { section: 'Compliance', title: 'Settings' };

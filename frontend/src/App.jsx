@@ -19,6 +19,7 @@ const ReviewQueue = lazy(() => import('./pages/ReviewQueue'));
 const AuditLog = lazy(() => import('./pages/AuditLog'));
 const Settings = lazy(() => import('./pages/Settings'));
 const PlatformAdmin = lazy(() => import('./pages/PlatformAdmin'));
+const ReKyc = lazy(() => import('./pages/ReKyc'));
 const Reports = lazy(() => import('./pages/Reports'));
 // Customer portal: separate bundle and layout, no bank shell.
 const portal = () => import('./pages/portal/PortalApplication');
@@ -44,6 +45,7 @@ export default function App() {
       <Route path="requests/:id" element={<RequestDetails />} />
       <Route path="requests/:id/workspace" element={<VerificationWorkspace />} />
       <Route path="queue" element={<ReviewQueue />} />
+      <Route path="re-kyc" element={<ReKyc />} />
       <Route path="audit" element={<AuditLog />} />
       <Route path="reports" element={<Reports />} />
       <Route path="settings" element={<Settings />} />

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.dependencies import bank_staff, get_db, require_origin
 from app.models import User
 from app.schemas import CustomerInput, CustomerOut, CustomerPage, CustomerStatus, CustomerUpdate, RequestStatus, SortOrder
-from app.services import customers
+from app.services import customers, rekyc
 
 
 router = APIRouter(prefix="/customers", tags=["customers"])
@@ -45,9 +45,10 @@ def create_customer(payload: CustomerInput, user: User = Depends(bank_staff), db
 
 @router.get("/{customer_id}", response_model=CustomerOut)
 def get_customer(customer_id: str, user: User = Depends(bank_staff), db: Session = Depends(get_db)):
-    return customers.customer_detail(db, user, customer_id)
+    return rekyc.detail(db, user, customer_id)
 
 
 @router.put("/{customer_id}", response_model=CustomerOut, dependencies=[Depends(require_origin)])
 def update_customer(customer_id: str, payload: CustomerUpdate, user: User = Depends(bank_staff), db: Session = Depends(get_db)):
-    return customers.update_customer(db, user, customer_id, payload)
+    customers.update_customer(db, user, customer_id, payload)
+    return rekyc.detail(db, user, customer_id)

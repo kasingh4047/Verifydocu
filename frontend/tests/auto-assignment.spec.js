@@ -5,7 +5,7 @@ const settings = {
   allow_override: true, auto_assign_reviewers: true, mandatory_checks: [], mandatory_check_options: {}, download_role_options: [], export_role_options: [],
   document_download_roles: [], export_roles: [], mask_pii_in_exports: true, name_match_pass: 0.9, name_match_warn: 0.75, expiry_warning_days: 30,
   address_proof_max_age_days: 90, document_retention_days: 1825, kyc_data_retention_days: 1825, audit_retention_days: 2555, incomplete_request_expiry_days: 30,
-  sla_urgent_hours: 4, sla_high_hours: 8, sla_normal_hours: 24, sla_low_hours: 72, version: 1, updated_at: '2026-12-10T09:00:00',
+  sla_urgent_hours: 4, sla_high_hours: 8, sla_normal_hours: 24, sla_low_hours: 72, rekyc_high_years: 2, rekyc_medium_years: 8, rekyc_low_years: 10, rekyc_due_soon_days: 60, version: 1, updated_at: '2026-12-10T09:00:00',
 };
 
 async function mock(page, role) {

@@ -498,6 +498,18 @@ available, the request waits as unassigned and the verification worker assigns i
 30 seconds when idle). A request staff unassigned after submission is left for staff. Each automatic
 choice is audited as `REVIEWER_ASSIGNED` by `SYSTEM` and the reviewer is notified.
 
+**Periodic re-KYC** (`app/services/rekyc.py`, revision `0012_periodic_rekyc`): each approval sets the
+customer's next due date from their risk level. Defaults are High 2, Medium 8 and Low 10 years, and
+customers start as Medium until staff set a level on the customer page. Bank admins change the years
+under Settings, Periodic re-KYC; saving recalculates every due date from the last approval. The Re-KYC
+page (bank admins and KYC executives) lists active customers who are overdue or due within 60 days
+(configurable). Starting re-KYC creates a request for the same documents as the last approved one and
+a customer link, then the usual checks, reviewer assignment and review SLA apply. A customer can have
+only one open request when re-KYC starts. Starts and risk changes are audited as `REKYC_STARTED` and
+`CUSTOMER_RISK_CHANGED`. Not included: messages to customers, a "nothing has changed" declaration,
+prefilled details, updating the customer record from the new submission, or account restrictions.
+The default periods are placeholders for the bank's compliance team to confirm.
+
 ## Upload security: outstanding before real data
 
 Implemented in Milestone 3: type, signature and content validation; streaming size

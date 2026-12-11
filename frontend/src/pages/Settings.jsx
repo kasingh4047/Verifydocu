@@ -30,6 +30,16 @@ function NumberField({ label, value, onChange, disabled, helper, min, max, step 
 
 const SLA_FIELDS = [['sla_urgent_hours', 'Urgent'], ['sla_high_hours', 'High'], ['sla_normal_hours', 'Normal'], ['sla_low_hours', 'Low']];
 
+const REKYC_FIELDS = [['rekyc_high_years', 'High risk'], ['rekyc_medium_years', 'Medium risk'], ['rekyc_low_years', 'Low risk']];
+
+function rekycError(form) {
+  const years = REKYC_FIELDS.map(([key]) => form[key]);
+  if (years.some((value) => !Number.isInteger(value) || value < 1 || value > 10)) return 'Enter whole years from 1 to 10 for each risk level.';
+  if (years.some((value, index) => index > 0 && value < years[index - 1])) return 'A higher-risk customer cannot have a longer re-KYC period than a lower-risk one.';
+  if (!Number.isInteger(form.rekyc_due_soon_days) || form.rekyc_due_soon_days < 1 || form.rekyc_due_soon_days > 365) return 'Enter 1 to 365 days for showing customers before their due date.';
+  return '';
+}
+
 function slaError(form) {
   const hours = SLA_FIELDS.map(([key]) => form[key]);
   if (hours.some((value) => !Number.isInteger(value) || value < 1 || value > 720)) return 'Enter whole hours from 1 to 720 for each review time limit.';
@@ -77,6 +87,13 @@ function PolicySettings({ editable }) {
       </Box>
       {slaError(form) && <Alert severity="error" sx={{ mt: 2 }}>{slaError(form)}</Alert>}
     </SectionCard>
+    <SectionCard title="Periodic re-KYC" titleId="rekyc-title" description="Years from a customer's last approval until they must be verified again. Saving recalculates every customer's due date. Set these from your bank's compliance policy (for example, applicable RBI requirements).">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, minmax(0, 1fr))' } }}>
+        {REKYC_FIELDS.map(([key, label]) => <NumberField key={key} label={`${label} (years)`} value={form[key]} onChange={set(key)} disabled={!editable} min={1} max={10} />)}
+        <NumberField label="Show before due (days)" value={form.rekyc_due_soon_days} onChange={set('rekyc_due_soon_days')} disabled={!editable} min={1} max={365} />
+      </Box>
+      {rekycError(form) && <Alert severity="error" sx={{ mt: 2 }}>{rekycError(form)}</Alert>}
+    </SectionCard>
     <SectionCard title="Verification thresholds" titleId="thresholds-title" description="Applied to new verification runs.">
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, minmax(0, 1fr))' } }}>
         <NumberField label="Name match: pass" value={form.name_match_pass} onChange={set('name_match_pass')} disabled={!editable} min={0.5} max={1} step={0.01} helper="0.5–1.0 similarity" />
@@ -103,7 +120,7 @@ function PolicySettings({ editable }) {
     </SectionCard>
     {editable && <Stack direction="row" spacing={1} justifyContent="flex-end">
       <Button onClick={() => setForm(resource.data)} disabled={busy}>Discard changes</Button>
-      <Button variant="contained" onClick={save} disabled={busy || Boolean(slaError(form))}>{busy ? 'Saving…' : 'Save settings'}</Button>
+      <Button variant="contained" onClick={save} disabled={busy || Boolean(slaError(form) || rekycError(form))}>{busy ? 'Saving…' : 'Save settings'}</Button>
     </Stack>}
     <Typography variant="caption" color="text.secondary">Last updated {formatDate(form.updated_at)}. These are configurable controls designed with DPDP and RBI KYC practices in mind; they do not certify compliance.</Typography>
   </Stack>;

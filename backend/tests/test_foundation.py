@@ -37,7 +37,7 @@ def test_database_migrations_initialize_and_can_be_repeated(tmp_path):
     with sqlite3.connect(db_path) as connection:
         assert connection.execute(
             "SELECT version_num FROM alembic_version"
-        ).fetchone() == ("0011_auto_assignment",)
+        ).fetchone() == ("0012_periodic_rekyc",)
         tables = {row[0] for row in connection.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         )}

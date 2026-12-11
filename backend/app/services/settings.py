@@ -30,7 +30,8 @@ MANDATORY_CANDIDATES = {
 FIELDS = ("document_retention_days", "kyc_data_retention_days", "audit_retention_days", "incomplete_request_expiry_days",
           "document_download_roles", "export_roles", "mask_pii_in_exports", "mandatory_checks", "allow_override", "auto_assign_reviewers",
           "name_match_pass", "name_match_warn", "expiry_warning_days", "address_proof_max_age_days",
-          "sla_urgent_hours", "sla_high_hours", "sla_normal_hours", "sla_low_hours")
+          "sla_urgent_hours", "sla_high_hours", "sla_normal_hours", "sla_low_hours",
+          "rekyc_high_years", "rekyc_medium_years", "rekyc_low_years", "rekyc_due_soon_days")
 
 
 class SettingsInput(BaseModel):
@@ -54,6 +55,11 @@ class SettingsInput(BaseModel):
     sla_high_hours: int = Field(ge=1, le=720)
     sla_normal_hours: int = Field(ge=1, le=720)
     sla_low_hours: int = Field(ge=1, le=720)
+    # Periodic re-KYC: years between verifications, and days before the due date to list a customer.
+    rekyc_high_years: int = Field(ge=1, le=10)
+    rekyc_medium_years: int = Field(ge=1, le=10)
+    rekyc_low_years: int = Field(ge=1, le=10)
+    rekyc_due_soon_days: int = Field(ge=1, le=365)
     version: int = Field(ge=1)
 
     @field_validator("document_download_roles")
@@ -87,6 +93,12 @@ class SettingsInput(BaseModel):
     def sla_ordered(self):
         if not self.sla_urgent_hours <= self.sla_high_hours <= self.sla_normal_hours <= self.sla_low_hours:
             raise ValueError("A higher priority cannot have a longer review time limit than a lower one")
+        return self
+
+    @model_validator(mode="after")
+    def rekyc_ordered(self):
+        if not self.rekyc_high_years <= self.rekyc_medium_years <= self.rekyc_low_years:
+            raise ValueError("A higher-risk customer cannot have a longer re-KYC period than a lower-risk one")
         return self
 
 
@@ -123,6 +135,10 @@ def update(db: Session, user: User, payload: SettingsInput) -> dict:
     if not changes:
         raise HTTPException(status_code=409, detail="No changes to save")
     settings.updated_by = user.id
+    if any(name.startswith("rekyc_") and name.endswith("_years") for name in changes):
+        from app.services.rekyc import reschedule_bank
+        db.flush()
+        reschedule_bank(db, settings)
     # Settings contain no personal data, so old and new values are recorded for accountability.
     audit(db, user, "SETTINGS_UPDATED", "BANK", user.bank_id, details={"changes": changes})
     commit(db)

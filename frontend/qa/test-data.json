@@ -3,7 +3,8 @@
     "document_retention_days", "kyc_data_retention_days", "audit_retention_days", "incomplete_request_expiry_days",
     "document_download_roles", "export_roles", "mask_pii_in_exports", "mandatory_checks", "allow_override", "auto_assign_reviewers",
     "name_match_pass", "name_match_warn", "expiry_warning_days", "address_proof_max_age_days",
-    "sla_urgent_hours", "sla_high_hours", "sla_normal_hours", "sla_low_hours", "version"
+    "sla_urgent_hours", "sla_high_hours", "sla_normal_hours", "sla_low_hours",
+    "rekyc_high_years", "rekyc_medium_years", "rekyc_low_years", "rekyc_due_soon_days", "version"
   ],
   "defaultLimits": { "sla_urgent_hours": 4, "sla_high_hours": 8, "sla_normal_hours": 24, "sla_low_hours": 72 },
   "acceptedLimits": [

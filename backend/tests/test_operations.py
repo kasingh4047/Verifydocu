@@ -251,7 +251,7 @@ def test_backup_is_consistent_verified_and_excludes_keys(kyc, tmp_path, monkeypa
     (kyc.app.state.document_store.root / "bank-a" / ("a" * 32 + ".bin")).write_bytes(b"DV1encrypted")
     folder = backup.create_backup(tmp_path / "backups")
     manifest = backup.verify_backup(folder)
-    assert manifest["database_integrity"] == "ok" and manifest["schema_revision"] == "0011_auto_assignment" and manifest["document_files"] == 1
+    assert manifest["database_integrity"] == "ok" and manifest["schema_revision"] == "0012_periodic_rekyc" and manifest["document_files"] == 1
     names = zipfile.ZipFile(folder / "documents.zip").namelist()
     assert names == ["bank-a/" + "a" * 32 + ".bin"]
     import sqlite3

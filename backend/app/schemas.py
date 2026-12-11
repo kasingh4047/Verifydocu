@@ -14,6 +14,12 @@ class CustomerStatus(StrEnum):
     INACTIVE = "INACTIVE"
 
 
+class RiskLevel(StrEnum):
+    HIGH = "HIGH"
+    MEDIUM = "MEDIUM"
+    LOW = "LOW"
+
+
 RequestStatus = StrEnum("RequestStatus", {value: value for value in REQUEST_STATUSES})
 RequestPriority = StrEnum("RequestPriority", {value: value for value in REQUEST_PRIORITIES})
 
@@ -114,6 +120,11 @@ class CustomerOut(BaseModel):
     # Status of the customer's most recent KYC request (None when they have none).
     kyc_status: RequestStatus | None = None
     request_count: int = 0
+    risk_level: RiskLevel
+    last_kyc_at: datetime | None
+    next_kyc_due: date | None
+    # CURRENT, DUE_SOON or OVERDUE. Filled for a single customer and in the re-KYC list.
+    rekyc_status: str | None = None
 
 
 class CustomerPage(BaseModel):
@@ -121,6 +132,30 @@ class CustomerPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class RiskInput(InputModel):
+    risk_level: RiskLevel
+    version: int = Field(ge=1)
+
+
+class OpenRequest(BaseModel):
+    id: str
+    reference: str
+    status: RequestStatus
+
+
+class RekycItem(CustomerOut):
+    open_request: OpenRequest | None
+
+
+class RekycPage(BaseModel):
+    items: list[RekycItem]
+    total: int
+    page: int
+    page_size: int
+    counts: dict[str, int]
+    due_soon_days: int
 
 
 # --- KYC requests ------------------------------------------------------------

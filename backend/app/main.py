@@ -14,7 +14,7 @@ from app.database import create_database_engine
 from app.observability import configure_logging, request_id
 from app.ratelimit import DatabaseRateLimiter
 from app.routers import (
-    admin, auth, customers, dashboard, documents, health, kyc_requests, notifications, platform, portal, reports, review, verification,
+    admin, auth, customers, dashboard, documents, health, kyc_requests, notifications, platform, portal, rekyc, reports, review, verification,
 )
 from app.storage import DocumentStore
 from app.verification.jobs import Worker
@@ -22,7 +22,7 @@ from app.verification.jobs import Worker
 logger = logging.getLogger("docuverify.http")
 NO_STORE_PREFIXES = ("/api/customers", "/api/kyc-requests", "/api/dashboard", "/api/portal", "/api/documents", "/api/review-queue",
                      "/api/users", "/api/audit-events", "/api/settings", "/api/compliance", "/api/platform", "/api/reports",
-                     "/api/notifications", "/api/auth")
+                     "/api/notifications", "/api/auth", "/api/re-kyc")
 
 
 @asynccontextmanager
@@ -66,7 +66,7 @@ def create_app() -> FastAPI:
         logger.exception("Unhandled error", extra={"method": request.method, "path": request.url.path})
         return JSONResponse(status_code=500, content={"detail": "An unexpected error occurred", "request_id": request_id.get()})
 
-    for module in (health, auth, platform, customers, kyc_requests, dashboard, portal, documents, verification, review, admin,
+    for module in (health, auth, platform, customers, rekyc, kyc_requests, dashboard, portal, documents, verification, review, admin,
                    reports, notifications):
         application.include_router(module.router, prefix="/api")
 

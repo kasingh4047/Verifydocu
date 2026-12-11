@@ -42,6 +42,11 @@ class BankSettings(Base):
     sla_high_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=DEFAULT_SLA_HOURS["HIGH"])
     sla_normal_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=DEFAULT_SLA_HOURS["NORMAL"])
     sla_low_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=DEFAULT_SLA_HOURS["LOW"])
+    # Periodic re-KYC: years between verifications per customer risk level, and how early to show them
+    rekyc_high_years: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    rekyc_medium_years: Mapped[int] = mapped_column(Integer, nullable=False, default=8)
+    rekyc_low_years: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
+    rekyc_due_soon_days: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
     # Verification thresholds
     name_match_pass: Mapped[float] = mapped_column(Float, nullable=False, default=0.9)
     name_match_warn: Mapped[float] = mapped_column(Float, nullable=False, default=0.75)

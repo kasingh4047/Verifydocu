@@ -16,7 +16,7 @@ from app.models import Document, KycRequest, ReviewComment, ReviewDecision, User
 from app.models.kyc import utcnow
 from app.security import Role, STAFF_ROLES
 from app.services import settings as bank_settings
-from app.services import workflow
+from app.services import rekyc, workflow
 from app.services.common import audit, check_version, commit
 from app.services.requests import apply_transition, get_request
 
@@ -108,6 +108,8 @@ def decide(db: Session, user: User, request_id: str, decision: str, version: int
     elif override_reason:
         raise HTTPException(status_code=422, detail="Overrides apply only to approvals")
     apply_transition(db, record, decision, actor=workflow.Actor.REVIEWER, user=user, reason=reason)
+    if decision == "APPROVED":
+        rekyc.record_approval(db, record)
     db.add(ReviewDecision(bank_id=record.bank_id, request_id=record.id, reviewer_id=user.id, decision=decision, reason=reason,
                           override=bool(overridden), override_reason=override_reason if overridden else None, overridden_checks=overridden))
     audit(db, user, "REVIEW_DECISION", "KYC_REQUEST", record.id,

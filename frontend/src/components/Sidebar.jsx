@@ -17,6 +17,7 @@ const sections = [
     { label: 'Customers', path: '/bank/customers', icon: 'users', staff: true },
     { label: 'KYC requests', path: '/bank/requests', icon: 'requests' },
     { label: 'Verification queue', path: '/bank/queue', icon: 'queue' },
+    { label: 'Re-KYC', path: '/bank/re-kyc', icon: 'history', staff: true },
   ] },
   { heading: 'Compliance', items: [
     { label: 'Reports', path: '/bank/reports', icon: 'reports', roles: ['BANK_ADMIN', 'KYC_EXECUTIVE', 'AUDITOR'] },

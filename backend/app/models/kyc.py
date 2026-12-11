@@ -26,6 +26,7 @@ class Customer(Base):
         UniqueConstraint("id", "bank_id", name="uq_customers_id_bank"),
         CheckConstraint("status IN ('ACTIVE', 'INACTIVE')", name="ck_customers_status"),
         Index("ix_customers_bank_created", "bank_id", "created_at"),
+        Index("ix_customers_bank_kyc_due", "bank_id", "next_kyc_due"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
@@ -38,6 +39,10 @@ class Customer(Base):
     date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
     address: Mapped[str | None] = mapped_column(String(500), nullable=True)
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="ACTIVE")
+    # Periodic re-KYC (services/rekyc.py): risk level, latest approval and the resulting due date.
+    risk_level: Mapped[str] = mapped_column(String(10), nullable=False, default="MEDIUM")
+    last_kyc_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    next_kyc_due: Mapped[date | None] = mapped_column(Date, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow, onupdate=utcnow)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)

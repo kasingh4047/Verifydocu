@@ -41,6 +41,9 @@ def flush(db: Session) -> None:
     """Flush pending rows, mapping known constraint violations to API conflicts."""
     try:
         db.flush()
+    except StaleDataError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="This record changed; reload and try again") from exc
     except IntegrityError as exc:
         _raise_conflict(db, exc)
 

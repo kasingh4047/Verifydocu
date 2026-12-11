@@ -10,6 +10,7 @@ import {
 } from '../components/Shared';
 import { isValidEmail, MOBILE_MESSAGE, MOBILE_PATTERN, normalizedPhone, today } from '../validation';
 import { requestErasure } from '../services/admin';
+import { RekycStatusChip, riskLabels, StartRekyc } from '../components/requests/Rekyc';
 
 const staffOnly = <Alert severity="warning">Only bank administrators and KYC executives can manage customers.</Alert>;
 const emptyFilters = { search: '', status: '', kyc_status: '' };
@@ -179,6 +180,29 @@ export function NewCustomer() {
   </>;
 }
 
+function RekycCard({ customer, onChanged }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const path = `/customers/${encodeURIComponent(customer.id)}`;
+  async function changeRisk(event) {
+    setBusy(true); setError('');
+    try { onChanged(await api(`${path}/risk`, { method: 'PUT', body: JSON.stringify({ risk_level: event.target.value, version: customer.version }) })); }
+    catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+  const open = customer.kyc_status && !['APPROVED', 'REJECTED', 'CANCELLED'].includes(customer.kyc_status);
+  return <SectionCard title="Periodic re-KYC" titleId="rekyc-title" description="When this customer must be verified again. A higher risk means sooner."
+    action={customer.last_kyc_at && customer.status === 'ACTIVE' && !open && <StartRekyc customer={customer} onStarted={() => api(path).then(onChanged).catch(() => {})} />}>
+    <ErrorAlert error={error} />
+    <TextField select size="small" label="Risk level" value={customer.risk_level} onChange={changeRisk} disabled={busy} sx={{ width: 220, mb: 2.5 }}>
+      {Object.entries(riskLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+    </TextField>
+    <DetailGrid columns={3}>
+      <DetailItem label="Last KYC approval">{customer.last_kyc_at ? formatShortDate(customer.last_kyc_at) : 'Not approved yet'}</DetailItem>
+      <DetailItem label="Next KYC due">{customer.next_kyc_due ? <>{formatShortDate(customer.next_kyc_due)} <RekycStatusChip customer={customer} /></> : 'Set after the first approval'}</DetailItem>
+    </DetailGrid>
+  </SectionCard>;
+}
+
 export function CustomerDetails() {
   const { user } = useOutletContext();
   const { id } = useParams();
@@ -231,6 +255,7 @@ export function CustomerDetails() {
           <DetailItem label="KYC requests">{customer.request_count}</DetailItem>
         </DetailGrid>
       </SectionCard>
+      <RekycCard customer={customer} onChanged={setCustomer} />
       <RequestTable compact title="KYC history" role={user.role} fixed={{ customer_id: customer.id }} />
     </Stack>}
   </>;

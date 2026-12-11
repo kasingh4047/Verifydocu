@@ -79,6 +79,11 @@
       "id": "REQ-16",
       "description": "Third-party packages have no known vulnerabilities",
       "risk": "High"
+    },
+    {
+      "id": "REQ-17",
+      "description": "Approved customers become due for KYC again by risk level (2, 8 or 10 years by default), and staff start it from the due list",
+      "risk": "High"
     }
   ],
   "cases": [
@@ -1267,6 +1272,87 @@
       "expected": "All jobs finish, and the agent's job is skipped if there is no key.",
       "automated_by": [],
       "blocked": "The commits have not been pushed to GitHub."
+    },
+    {
+      "id": "TC-RKY-001",
+      "module": "Periodic re-KYC",
+      "type": "UI",
+      "scenario": "The due list shows overdue and due-soon customers with the right counts",
+      "priority": "High",
+      "requirements": [
+        "REQ-17"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic Renewlate and Synthetic Renewsoon",
+      "steps": [
+        "Open Re-KYC",
+        "Read the rows and tab numbers",
+        "Open the Overdue tab"
+      ],
+      "expected": "Overdue customers come first, and each tab lists as many customers as its number says.",
+      "automated_by": [
+        "TC-RKY-001"
+      ]
+    },
+    {
+      "id": "TC-RKY-002",
+      "module": "Periodic re-KYC",
+      "type": "End-to-end",
+      "scenario": "Staff start re-KYC and get a working customer link",
+      "priority": "High",
+      "requirements": [
+        "REQ-17"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic Renewlate and Synthetic Renewsoon",
+      "steps": [
+        "Select Start re-KYC and confirm",
+        "Open the customer link",
+        "Try to start again through the API"
+      ],
+      "expected": "One request is created, the link opens the customer portal, the row shows the request, and a second start is refused.",
+      "automated_by": [
+        "TC-RKY-002"
+      ]
+    },
+    {
+      "id": "TC-RKY-003",
+      "module": "Periodic re-KYC",
+      "type": "Functional",
+      "scenario": "A higher risk level brings the due date forward",
+      "priority": "High",
+      "requirements": [
+        "REQ-17"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic Renewlate and Synthetic Renewsoon",
+      "steps": [
+        "Open the customer",
+        "Change the risk level to High"
+      ],
+      "expected": "The next due date moves to two years after the last approval.",
+      "automated_by": [
+        "TC-RKY-003"
+      ]
+    },
+    {
+      "id": "TC-RKY-004",
+      "module": "Periodic re-KYC",
+      "type": "Regression",
+      "scenario": "Server rules: due dates, limits, access, bank separation and upgrade",
+      "priority": "High",
+      "requirements": [
+        "REQ-17"
+      ],
+      "precondition": "Signed in as a bank admin; seeded test database.",
+      "data": "Synthetic Renewlate and Synthetic Renewsoon",
+      "steps": [
+        "Run the re-KYC backend tests"
+      ],
+      "expected": "All tests pass.",
+      "automated_by": [
+        "tests.test_rekyc"
+      ]
     }
   ]
 }

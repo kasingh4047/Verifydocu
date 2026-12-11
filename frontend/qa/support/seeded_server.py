@@ -58,8 +58,12 @@ REQUESTS = [
     ("priority-api", "Synthetic Priorityapi", "NORMAL", 1140, None, "PENDING_REVIEW", "qa-bank"),
     ("markup", "<img src=x onerror=window.hacked=1>", "LOW", 4100, None, "PENDING_REVIEW", "qa-bank"),
     ("decided", "Synthetic Decided", "NORMAL", -600, "qa-reviewer", "APPROVED", "qa-bank"),
+    ("renew-late", "Synthetic Renewlate", "NORMAL", -600, "qa-reviewer", "APPROVED", "qa-bank"),
+    ("renew-soon", "Synthetic Renewsoon", "NORMAL", -600, "qa-reviewer", "APPROVED", "qa-bank"),
     ("other-bank", "Synthetic Otherbank", "NORMAL", -60, None, "PENDING_REVIEW", "other-bank"),
 ]
+# Approved customers whose next KYC is due: days from today
+REKYC_DUE = {"renew-late": -40, "renew-soon": 20}
 
 
 def seed(db: Session) -> None:
@@ -82,6 +86,10 @@ def seed(db: Session) -> None:
             assigned_reviewer_id=reviewer, priority=priority, required_documents=["PAN_CARD"], status=status,
             status_changed_at=started, review_started_at=started, review_due_at=due, created_at=started))
     db.flush()
+    for key, days in REKYC_DUE.items():
+        customer = db.get(Customer, f"c-{key}")
+        customer.next_kyc_due = now.date() + timedelta(days=days)
+        customer.last_kyc_at = now - timedelta(days=8 * 365 - days)
     db.add_all(records)
     db.commit()
 

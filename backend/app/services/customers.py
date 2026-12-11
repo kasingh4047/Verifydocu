@@ -44,6 +44,7 @@ def customer_output(customer: Customer, kyc_status: str | None = None, request_c
         "mobile": customer.mobile, "date_of_birth": customer.date_of_birth, "address": customer.address,
         "status": customer.status, "created_at": customer.created_at, "updated_at": customer.updated_at,
         "version": customer.version, "kyc_status": kyc_status, "request_count": request_count,
+        "risk_level": customer.risk_level, "last_kyc_at": customer.last_kyc_at, "next_kyc_due": customer.next_kyc_due,
     }
 
 
