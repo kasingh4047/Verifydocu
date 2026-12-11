@@ -17,10 +17,14 @@ ROOT = Path(__file__).parent
 LABELS = {"passed": "Passed", "failed": "**Failed**", "skipped": "Skipped", "blocked": "Blocked", "not_run": "Not executed"}
 
 
-def playwright_tests(suite: dict):
+def playwright_specs(suite: dict):
     for child in suite.get("suites", []):
-        yield from playwright_tests(child)
-    for spec in suite.get("specs", []):
+        yield from playwright_specs(child)
+    yield from suite.get("specs", [])
+
+
+def playwright_tests(suite: dict):
+    for spec in playwright_specs(suite):
         status = spec["tests"][0]["results"][-1]["status"]
         yield f"{spec['file']}::{spec['title']}", {"timedOut": "failed", "interrupted": "failed"}.get(status, status)
 

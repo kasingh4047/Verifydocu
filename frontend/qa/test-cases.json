@@ -1271,7 +1271,9 @@
       ],
       "expected": "All jobs finish, and the agent's job is skipped if there is no key.",
       "automated_by": [],
-      "blocked": "The commits have not been pushed to GitHub."
+      "recorded_as": [
+        "manual::TC-CI-001"
+      ]
     },
     {
       "id": "TC-RKY-001",

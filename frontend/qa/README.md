@@ -13,6 +13,7 @@ data on ports 18766 and 4174. It never touches a running copy of the app.
 | `test-cases.json` | Requirements and test cases |
 | `build_report.py` | Builds the release report from result files |
 | `report_html.py` | Turns the report into one HTML page that opens offline |
+| `ci_report.py` | Builds the test report of each GitHub run |
 
 ## Run
 
@@ -28,6 +29,15 @@ GitHub runs the same command on every push. Screenshots and traces of failures a
 
 The load test needs [k6](https://k6.io) and is run by hand; `performance/queue.k6.js` has the
 commands.
+
+## Report of a GitHub run
+
+Every run ends with a "Test report" job. It shows the report on the run's **Summary** page, also
+when tests failed, and saves the HTML version there under **Artifacts** as `test-report`.
+
+- **New failures** need attention. **Known problems** are the tests marked `test.fail()`.
+- A test case is "Not run here" if it is checked by hand, runs in another job, or any of its
+  results are missing.
 
 ## Known defects
 

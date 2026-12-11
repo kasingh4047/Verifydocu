@@ -35,7 +35,14 @@ jobs:
       - name: Install backend
         run: python -m pip install -e "./backend[dev]"
       - name: Run tests
-        run: python -m pytest backend/tests -rs
+        run: python -m pytest backend/tests -rs --junitxml=backend-results.xml
+      - name: Save test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: backend-tests
+          path: backend-results.xml
+          if-no-files-found: ignore
 
   frontend:
     name: Frontend build and browser tests
@@ -83,6 +90,32 @@ jobs:
           name: browser-tests
           path: frontend/test-results
           if-no-files-found: ignore
+
+  # Shows the results on the run's Summary page, also when tests failed.
+  test-report:
+    name: Test report
+    needs: [backend, frontend]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      # A pattern, unlike a name, does not fail when a job stopped before saving its results.
+      - name: Get the test results
+        uses: actions/download-artifact@v5
+        with:
+          pattern: "{backend,browser}-tests"
+          path: results
+      - name: Build the report
+        run: python frontend/qa/ci_report.py --results results --summary "$GITHUB_STEP_SUMMARY" --html test-report.html
+      - name: Save the HTML report
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-report
+          path: test-report.html
 
   # Claude writes and runs extra tests for the backend change. Its findings are warnings
   # for a person to check; see ai_testing_agent/README.md. Starts only after the normal

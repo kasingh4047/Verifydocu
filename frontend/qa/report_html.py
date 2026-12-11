@@ -10,7 +10,7 @@ import html
 import re
 from pathlib import Path
 
-STATUS = {"Passed": "pass", "Failed": "fail", "Blocked": "block", "Skipped": "block", "Not executed": "block"}
+STATUS = {"Passed": "pass", "Failed": "fail", "Blocked": "block", "Skipped": "block", "Not executed": "block", "Known problem": "known"}
 ITEM = re.compile(r"(-|\d+\.) +(.*)")
 
 
@@ -62,9 +62,11 @@ def split(text: str, marker: str) -> tuple[str, list[tuple[str, str]]]:
     return first, [(part.partition("\n")[0].strip(), part.partition("\n")[2]) for part in rest]
 
 
-def metric(text: str, name: str) -> str:
+def metric(text: str, name: str, required: bool = True) -> str | None:
     match = re.search(rf"^\| {re.escape(name)} \| (.+?) \|$", text, re.M)
     if match is None:
+        if not required:
+            return None
         raise SystemExit(f"The report has no '{name}' value")
     return match[1]
 
@@ -84,7 +86,7 @@ def test_cases(body: str) -> str:
     groups = {"all": len(cases)}
     for status, number in counts.items():
         groups[STATUS[status]] = groups.get(STATUS[status], 0) + number
-    names = {"all": "All", "pass": "Passed", "fail": "Failed", "block": "Not run"}
+    names = {"all": "All", "pass": "Passed", "fail": "Failed", "known": "Known problems", "block": "Not run"}
     buttons = "".join(f'<button type="button" data-filter="{key}" aria-pressed="{str(key == "all").lower()}">{names[key]} ({groups[key]})</button>'
                       for key in names if key in groups)
     return f'{convert(intro)}<div class="filters" role="group" aria-label="Show test cases">{buttons}</div>{"".join(blocks)}'
@@ -93,9 +95,12 @@ def test_cases(body: str) -> str:
 def page(text: str) -> str:
     intro, sections = split(text, "##")
     title = intro.strip().partition("\n")[0].removeprefix("# ")
-    tiles = "".join(f'<div class="tile {style}"><span>{label}</span><strong>{metric(text, name)}</strong></div>' for label, name, style in (
+    # A release report has Blocked; the report of a GitHub run has the other two optional ones.
+    optional = ("Known problems", "Not run here", "Blocked")
+    tiles = "".join(f'<div class="tile {style}"><span>{label}</span><strong>{value}</strong></div>' for label, name, style in (
         ("Test cases", "Total test cases", ""), ("Passed", "Passed", "pass"), ("Failed", "Failed", "fail"),
-        ("Blocked", "Blocked", "block"), ("Pass rate", "Pass rate (of executed)", "")))
+        ("Known problems", "Known problems", "block"), ("Not run here", "Not run here", "block"), ("Blocked", "Blocked", "block"),
+        ("Pass rate", "Pass rate (of executed)", "")) if (value := metric(text, name, name not in optional)) is not None)
     nav, main = [], []
     for number, (heading, body) in enumerate(sections):
         nav.append(f'<a href="#s{number}">{inline(heading)}</a>')
@@ -156,7 +161,7 @@ summary { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cur
 summary span { flex: 1; min-width: 0; } summary code { white-space: nowrap; }
 details > div { padding: 2px 18px 10px; border-top: 1px solid var(--line); font-size: 14px; }
 .chip { font-size: 12px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
-.chip.pass { background: var(--pass-bg); color: var(--pass); } .chip.fail { background: var(--fail-bg); color: var(--fail); } .chip.block { background: var(--block-bg); color: var(--block); }
+.chip.pass { background: var(--pass-bg); color: var(--pass); } .chip.fail { background: var(--fail-bg); color: var(--fail); } .chip.block, .chip.known { background: var(--block-bg); color: var(--block); }
 a:focus-visible, button:focus-visible, summary:focus-visible, .scroll:focus-visible { outline: 3px solid #60a5fa; outline-offset: 2px; }
 @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; } nav { display: none; } section { padding: 16px; } }
 @media print { body { background: #fff; font-size: 11pt; } header { background: #fff; color: #000; padding: 0 0 12px; } header td, header td:first-child { color: #000; }
